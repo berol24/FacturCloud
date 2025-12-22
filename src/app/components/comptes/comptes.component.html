@@ -65,9 +65,9 @@
       <tbody>
         <tr *ngFor="let compte of comptes">
           <td>
-            <div class="raison-sociale">{{ compte.raison_sociale }}</div>
+            <div class="raison-sociale">{{ compte.raisonSociale }}</div>
           </td>
-          <td>{{ compte.siret }}</td>
+          <td>{{ compte.numeroSiret }}</td>
           <td>{{ compte.ville }}</td>
           <td>
             <span [class]="'badge ' + getActifClass(compte.actif)">
@@ -114,7 +114,7 @@
     <button
       class="pagination-btn"
       [disabled]="filters.page === 1"
-      (click)="onPageChange(filters.page - 1)"
+      (click)="onPageChange(filters.page! - 1)"
     >
       Précédent
     </button>
@@ -133,7 +133,7 @@
     <button
       class="pagination-btn"
       [disabled]="filters.page === totalPages"
-      (click)="onPageChange(filters.page + 1)"
+      (click)="onPageChange(filters.page! + 1)"
     >
       Suivant
     </button>

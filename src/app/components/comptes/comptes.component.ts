@@ -90,7 +90,7 @@ export class ComptesComponent implements OnInit {
   }
 
   deleteCompte(compte: Compte) {
-    if (confirm(`Êtes-vous sûr de vouloir supprimer le compte "${compte.raison_sociale}" ?`)) {
+    if (confirm(`Êtes-vous sûr de vouloir supprimer le compte "${compte.raisonSociale}" ?`)) {
       this.comptesService.deleteCompte(compte.id).subscribe({
         next: () => {
           this.loadComptes();
