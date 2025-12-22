@@ -1,0 +1,117 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ComptesService } from '../../services/comptes.service';
+import { Compte, CompteFilters } from '../../models/compte.models';
+
+@Component({
+  selector: 'app-comptes',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './comptes.component.html',
+  styleUrls: ['./comptes.component.css'],
+})
+export class ComptesComponent implements OnInit {
+  private comptesService = inject(ComptesService);
+
+  comptes: Compte[] = [];
+  loading = false;
+  error: string | null = null;
+
+  // Filters
+  filters: CompteFilters = {
+    page: 1,
+    limit: 10,
+    search: '',
+    ville: '',
+    actif: undefined,
+  };
+
+  // Pagination
+  total = 0;
+  totalPages = 0;
+
+  ngOnInit() {
+    this.loadComptes();
+  }
+
+  loadComptes() {
+    this.loading = true;
+    this.error = null;
+
+    this.comptesService.getComptes(this.filters).subscribe({
+      next: (response) => {
+        this.comptes = response.data;
+        this.total = response.total;
+        this.totalPages = response.totalPages;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.error = 'Erreur lors du chargement des comptes';
+        console.error('Error loading comptes:', err);
+        this.loading = false;
+      },
+    });
+  }
+
+  onFilterChange() {
+    this.filters.page = 1; // Reset to first page on filter change
+    this.loadComptes();
+  }
+
+  onPageChange(page: number) {
+    this.filters.page = page;
+    this.loadComptes();
+  }
+
+  onActifFilterChange(value: string) {
+    if (value === 'all') {
+      this.filters.actif = undefined;
+    } else if (value === 'true') {
+      this.filters.actif = true;
+    } else if (value === 'false') {
+      this.filters.actif = false;
+    }
+    this.onFilterChange();
+  }
+
+  toggleActif(compte: Compte) {
+    if (confirm(`Voulez-vous ${compte.actif ? 'désactiver' : 'activer'} ce compte ?`)) {
+      this.comptesService.toggleActif(compte.id).subscribe({
+        next: () => {
+          this.loadComptes();
+        },
+        error: (err) => {
+          alert('Erreur lors de la modification du statut');
+          console.error('Error toggling actif:', err);
+        },
+      });
+    }
+  }
+
+  deleteCompte(compte: Compte) {
+    if (confirm(`Êtes-vous sûr de vouloir supprimer le compte "${compte.raison_sociale}" ?`)) {
+      this.comptesService.deleteCompte(compte.id).subscribe({
+        next: () => {
+          this.loadComptes();
+        },
+        error: (err) => {
+          alert('Erreur lors de la suppression du compte');
+          console.error('Error deleting compte:', err);
+        },
+      });
+    }
+  }
+
+  get pages(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  getActifLabel(actif: boolean): string {
+    return actif ? 'Actif' : 'Inactif';
+  }
+
+  getActifClass(actif: boolean): string {
+    return actif ? 'badge-success' : 'badge-inactive';
+  }
+}

@@ -1,0 +1,146 @@
+<div class="comptes-container">
+  <div class="header">
+    <h1>Liste des Comptes</h1>
+    <button class="btn btn-primary">+ Nouveau compte</button>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="filter-group">
+      <label for="search">Recherche</label>
+      <input
+        type="text"
+        id="search"
+        [(ngModel)]="filters.search"
+        (input)="onFilterChange()"
+        placeholder="Rechercher par raison sociale..."
+        class="filter-input"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label for="ville">Ville</label>
+      <input
+        type="text"
+        id="ville"
+        [(ngModel)]="filters.ville"
+        (input)="onFilterChange()"
+        placeholder="Filtrer par ville..."
+        class="filter-input"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label for="actif">Statut</label>
+      <select
+        id="actif"
+        (change)="onActifFilterChange($any($event.target).value)"
+        class="filter-select"
+      >
+        <option value="all">Tous</option>
+        <option value="true">Actif</option>
+        <option value="false">Inactif</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading">Chargement...</div>
+
+  <!-- Error State -->
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <!-- Table -->
+  <div *ngIf="!loading && !error" class="table-container">
+    <table class="comptes-table">
+      <thead>
+        <tr>
+          <th>Raison sociale</th>
+          <th>SIRET</th>
+          <th>Ville</th>
+          <th>Actif</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let compte of comptes">
+          <td>
+            <div class="raison-sociale">{{ compte.raison_sociale }}</div>
+          </td>
+          <td>{{ compte.siret }}</td>
+          <td>{{ compte.ville }}</td>
+          <td>
+            <span [class]="'badge ' + getActifClass(compte.actif)">
+              {{ getActifLabel(compte.actif) }}
+            </span>
+          </td>
+          <td>
+            <div class="actions">
+              <button class="btn-icon btn-view" title="Voir">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+              <button class="btn-icon btn-edit" title="Modifier">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </button>
+              <button 
+                class="btn-icon btn-toggle" 
+                [title]="compte.actif ? 'Désactiver' : 'Activer'"
+                (click)="toggleActif(compte)"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="1" y="5" width="22" height="14" rx="7" ry="7"></rect>
+                  <circle cx="16" cy="12" r="3" *ngIf="compte.actif"></circle>
+                  <circle cx="8" cy="12" r="3" *ngIf="!compte.actif"></circle>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="comptes.length === 0">
+          <td colspan="5" class="no-data">Aucun compte trouvé</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="!loading && !error && totalPages > 1" class="pagination">
+    <button
+      class="pagination-btn"
+      [disabled]="filters.page === 1"
+      (click)="onPageChange(filters.page - 1)"
+    >
+      Précédent
+    </button>
+    
+    <div class="pagination-pages">
+      <button
+        *ngFor="let page of pages"
+        class="pagination-btn"
+        [class.active]="page === filters.page"
+        (click)="onPageChange(page)"
+      >
+        {{ page }}
+      </button>
+    </div>
+
+    <button
+      class="pagination-btn"
+      [disabled]="filters.page === totalPages"
+      (click)="onPageChange(filters.page + 1)"
+    >
+      Suivant
+    </button>
+  </div>
+
+  <!-- Results Info -->
+  <div *ngIf="!loading && !error" class="results-info">
+    Affichage de {{ comptes.length }} compte(s) sur {{ total }} au total
+  </div>
+</div>
