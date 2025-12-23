@@ -1,8 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ComptesService } from '../../services/comptes.service';
-import { Compte, CompteFilters } from '../../models/compte.models';
+import { Compte, CompteFilters, ComptesResponse } from '../../models/compte.models';
 
 @Component({
   selector: 'app-comptes',
@@ -12,7 +12,10 @@ import { Compte, CompteFilters } from '../../models/compte.models';
   styleUrls: ['./comptes.component.css'],
 })
 export class ComptesComponent implements OnInit {
-  private comptesService = inject(ComptesService);
+  constructor(
+    private comptesService: ComptesService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   comptes: Compte[] = [];
   loading = false;
@@ -38,18 +41,24 @@ export class ComptesComponent implements OnInit {
   loadComptes() {
     this.loading = true;
     this.error = null;
+    this.cdr.detectChanges();
 
+    console.log('Loading comptes with filters:', this.filters);
     this.comptesService.getComptes(this.filters).subscribe({
-      next: (response) => {
+      next: (response: ComptesResponse) => {
+        console.log('Comptes loaded successfully:', response);
         this.comptes = response.data;
         this.total = response.total;
         this.totalPages = response.totalPages;
         this.loading = false;
+        console.log('Loading set to false, comptes length:', this.comptes.length);
+        this.cdr.detectChanges();
       },
-      error: (err) => {
-        this.error = 'Erreur lors du chargement des comptes';
+      error: (err: any) => {
         console.error('Error loading comptes:', err);
+        this.error = 'Erreur lors du chargement des comptes';
         this.loading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -81,7 +90,7 @@ export class ComptesComponent implements OnInit {
         next: () => {
           this.loadComptes();
         },
-        error: (err) => {
+        error: (err: any) => {
           alert('Erreur lors de la modification du statut');
           console.error('Error toggling actif:', err);
         },
@@ -95,7 +104,7 @@ export class ComptesComponent implements OnInit {
         next: () => {
           this.loadComptes();
         },
-        error: (err) => {
+        error: (err: any) => {
           alert('Erreur lors de la suppression du compte');
           console.error('Error deleting compte:', err);
         },

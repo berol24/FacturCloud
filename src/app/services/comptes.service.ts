@@ -4,17 +4,29 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Compte, CompteFilters, ComptesResponse } from '../models/compte.models';
 
+interface ClientFromAPI {
+  id: number;
+  nom: string;
+  email: string;
+  editeur_facture: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 interface CompteFromAPI {
   id: number;
-  raison_sociale: string;
+  client: ClientFromAPI;
+  destinataire_facture: string;
   siret: string;
-  adresse: string;
+  raison_sociale: string;
+  adresse_ligne1: string;
+  adresse_ligne2: string | null;
   code_postal: string;
   ville: string;
   pays: string;
-  telephone: string;
-  email: string;
+  telephone?: string;
   actif: boolean;
+  commentaire: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -38,14 +50,14 @@ export class ComptesService {
   private transformCompte(apiCompte: CompteFromAPI): Compte {
     return {
       id: apiCompte.id,
-      raisonSociale: apiCompte.raison_sociale,
+      raisonSociale: apiCompte.raison_sociale || apiCompte.destinataire_facture,
       numeroSiret: apiCompte.siret,
-      adresse: apiCompte.adresse,
+      adresse: apiCompte.adresse_ligne1 + (apiCompte.adresse_ligne2 ? ', ' + apiCompte.adresse_ligne2 : ''),
       codePostal: apiCompte.code_postal,
       ville: apiCompte.ville,
       pays: apiCompte.pays,
-      telephone: apiCompte.telephone,
-      email: apiCompte.email,
+      telephone: apiCompte.telephone || 'N/A',
+      email: apiCompte.client.email,
       actif: apiCompte.actif,
       dateCreation: new Date(apiCompte.created_at),
       dateModification: new Date(apiCompte.updated_at),
@@ -63,14 +75,23 @@ export class ComptesService {
       if (filters.actif !== undefined) params = params.set('actif', filters.actif.toString());
     }
 
-    return this.http.get<ComptesResponseFromAPI>(this.apiUrl, { params }).pipe(
-      map(response => ({
-        data: response.data.map(c => this.transformCompte(c)),
-        total: response.total,
-        page: response.page,
-        limit: response.limit,
-        totalPages: response.totalPages,
-      }))
+    return this.http.get<any>(this.apiUrl, { params }).pipe(
+      map(response => {
+        console.log('Raw API response:', response);
+        
+        // Si la réponse est directement un tableau
+        const data = Array.isArray(response) ? response : (response.data || []);
+        
+        const transformed = {
+          data: data.map((c: any) => this.transformCompte(c)),
+          total: response.total || data.length,
+          page: response.page || 1,
+          limit: response.limit || 10,
+          totalPages: response.totalPages || Math.ceil((response.total || data.length) / (response.limit || 10)),
+        };
+        console.log('Transformed response:', transformed);
+        return transformed;
+      })
     );
   }
 
