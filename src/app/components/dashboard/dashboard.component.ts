@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { DashboardService } from '../../services/dashboard.service';
 import {
@@ -38,7 +39,8 @@ export class DashboardComponent implements OnInit {
 
   constructor(
     private dashboardService: DashboardService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
@@ -122,7 +124,6 @@ export class DashboardComponent implements OnInit {
   }
 
   onNewClient(): void {
-    console.log('Créer nouveau client');
-    // TODO: Implémenter la navigation vers la création de client
+    this.router.navigate(['/comptes/nouveau']);
   }
 }
