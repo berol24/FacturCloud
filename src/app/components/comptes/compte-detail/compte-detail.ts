@@ -120,6 +120,12 @@ export class CompteDetail implements OnInit {
     this.router.navigate(['/comptes']);
   }
 
+  editCompte() {
+    if (this.compte?.id) {
+      this.router.navigate(['/comptes', this.compte.id, 'modifier']);
+    }
+  }
+
   getActifLabel(actif: boolean): string {
     return actif ? 'Actif' : 'Inactif';
   }

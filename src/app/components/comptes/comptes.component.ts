@@ -118,6 +118,14 @@ export class ComptesComponent implements OnInit {
     this.router.navigate(['/comptes', compte.id]);
   }
 
+  editCompte(compte: Compte) {
+    this.router.navigate(['/comptes', compte.id, 'modifier']);
+  }
+
+  createCompte() {
+    this.router.navigate(['/comptes/nouveau']);
+  }
+
   get pages(): number[] {
     return Array.from({ length: this.totalPages }, (_, i) => i + 1);
   }
