@@ -126,6 +126,24 @@ export class CompteDetail implements OnInit {
     }
   }
 
+  deleteCompte() {
+    if (this.compte?.id) {
+      const confirmed = confirm(`Êtes-vous sûr de vouloir supprimer le compte "${this.compte.raisonSociale}" ?`);
+      if (confirmed) {
+        this.comptesService.deleteCompte(this.compte.id).subscribe({
+          next: () => {
+            alert('Compte supprimé avec succès');
+            this.router.navigate(['/comptes']);
+          },
+          error: (err: any) => {
+            alert('Erreur lors de la suppression du compte');
+            console.error('Error deleting compte:', err);
+          },
+        });
+      }
+    }
+  }
+
   getActifLabel(actif: boolean): string {
     return actif ? 'Actif' : 'Inactif';
   }

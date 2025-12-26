@@ -23,7 +23,10 @@
     <section class="info-section">
       <div class="section-header">
         <h2>Informations</h2>
-        <button class="btn btn-secondary" (click)="editCompte()">Modifier</button>
+        <div class="header-actions">
+          <button class="btn btn-secondary" (click)="editCompte()">Modifier</button>
+          <button class="btn btn-danger" (click)="deleteCompte()">Supprimer</button>
+        </div>
       </div>
       <div class="info-grid">
         <div class="info-item">

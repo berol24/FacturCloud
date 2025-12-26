@@ -206,6 +206,15 @@
   background: rgba(255, 193, 7, 0.1);
 }
 
+.btn-delete {
+  color: #dc3545;
+}
+
+.btn-delete:hover {
+  background: rgba(220, 53, 69, 0.15);
+  color: #ff4757;
+}
+
 /* Pagination */
 .pagination {
   display: flex;
