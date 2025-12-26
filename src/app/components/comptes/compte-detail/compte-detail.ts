@@ -1,0 +1,130 @@
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ComptesService } from '../../../services/comptes.service';
+import { Compte } from '../../../models/compte.models';
+
+@Component({
+  selector: 'app-compte-detail',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './compte-detail.html',
+  styleUrl: './compte-detail.css',
+})
+export class CompteDetail implements OnInit {
+  compte: Compte | null = null;
+  contacts: any[] = [];
+  factures: any[] = [];
+  loading = false;
+  error: string | null = null;
+
+  // Formulaire ajout contact
+  showAddContact = false;
+  newContact = {
+    nom: '',
+    email: '',
+    telephone: ''
+  };
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private comptesService: ComptesService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit() {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.loadCompteDetails(+id);
+    }
+  }
+
+  loadCompteDetails(id: number) {
+    this.loading = true;
+    this.error = null;
+
+    this.comptesService.getCompteById(id).subscribe({
+      next: (compte: Compte) => {
+        this.compte = compte;
+        this.loadContacts(id);
+        this.loadFactures(id);
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        this.error = 'Erreur lors du chargement du compte';
+        console.error('Error loading compte:', err);
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  loadContacts(compteId: number) {
+    this.comptesService.getContacts(compteId).subscribe({
+      next: (contacts: any[]) => {
+        this.contacts = contacts;
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.error('Error loading contacts:', err);
+      },
+    });
+  }
+
+  loadFactures(compteId: number) {
+    this.comptesService.getFactures(compteId).subscribe({
+      next: (factures: any[]) => {
+        this.factures = factures;
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.error('Error loading factures:', err);
+      },
+    });
+  }
+
+  toggleAddContact() {
+    this.showAddContact = !this.showAddContact;
+    if (!this.showAddContact) {
+      this.resetContactForm();
+    }
+  }
+
+  resetContactForm() {
+    this.newContact = { nom: '', email: '', telephone: '' };
+  }
+
+  addContact() {
+    if (!this.compte || !this.newContact.nom || !this.newContact.email || !this.newContact.telephone) {
+      alert('Veuillez remplir tous les champs');
+      return;
+    }
+
+    this.comptesService.addContact(this.compte.id, this.newContact).subscribe({
+      next: () => {
+        this.loadContacts(this.compte!.id);
+        this.toggleAddContact();
+        alert('Contact ajouté avec succès');
+      },
+      error: (err: any) => {
+        alert('Erreur lors de l\'ajout du contact');
+        console.error('Error adding contact:', err);
+      },
+    });
+  }
+
+  goBack() {
+    this.router.navigate(['/comptes']);
+  }
+
+  getActifLabel(actif: boolean): string {
+    return actif ? 'Actif' : 'Inactif';
+  }
+
+  getActifClass(actif: boolean): string {
+    return actif ? 'badge-success' : 'badge-inactive';
+  }
+}

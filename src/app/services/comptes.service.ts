@@ -114,4 +114,16 @@ export class ComptesService {
   toggleActif(id: number): Observable<Compte> {
     return this.http.patch<Compte>(`${this.apiUrl}/${id}/toggle-actif`, {});
   }
+
+  getContacts(compteId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/${compteId}/contacts`);
+  }
+
+  addContact(compteId: number, contact: { nom: string; email: string; telephone: string }): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/${compteId}/contacts`, contact);
+  }
+
+  getFactures(compteId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/${compteId}/factures`);
+  }
 }

@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ComptesService } from '../../services/comptes.service';
 import { Compte, CompteFilters, ComptesResponse } from '../../models/compte.models';
 
@@ -14,7 +15,8 @@ import { Compte, CompteFilters, ComptesResponse } from '../../models/compte.mode
 export class ComptesComponent implements OnInit {
   constructor(
     private comptesService: ComptesService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private router: Router
   ) {}
 
   comptes: Compte[] = [];
@@ -110,6 +112,10 @@ export class ComptesComponent implements OnInit {
         },
       });
     }
+  }
+
+  viewCompte(compte: Compte) {
+    this.router.navigate(['/comptes', compte.id]);
   }
 
   get pages(): number[] {
