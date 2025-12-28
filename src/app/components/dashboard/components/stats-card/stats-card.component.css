@@ -1,0 +1,61 @@
+.stats-card {
+  background: linear-gradient(180deg, #0e0e0e 0%, #0a0a0a 100%);
+  border-radius: 14px;
+  padding: 1.5rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  border: 1px solid #161616;
+  border-left: 4px solid;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.stats-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  border-color: #202020;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.icon {
+  font-size: 1.8rem;
+}
+
+h3 {
+  font-size: 0.95rem;
+  color: #bdbdbd;
+  font-weight: 600;
+  margin: 0;
+}
+
+.card-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* Color variants - Noir et blanc */
+.stats-card.primary {
+  border-color: #d6d6d6;
+}
+
+.stats-card.success {
+  border-color: #cfcfcf;
+}
+
+.stats-card.danger {
+  border-color: #bdbdbd;
+}
+
+.stats-card.warning {
+  border-color: #a8a8a8;
+}
+
+.stats-card.info {
+  border-color: #e6e6e6;
+}
