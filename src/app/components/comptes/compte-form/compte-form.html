@@ -18,16 +18,16 @@
 
   <!-- Form -->
   <form [formGroup]="compteForm" (ngSubmit)="onSubmit()" *ngIf="!loading || !isEditMode" class="form">
-    
+
     <div class="form-section">
       <h2>Informations principales</h2>
-      
+
       <div class="form-row">
         <div class="form-group">
           <label for="destinataire_facture">Destinataire facture <span class="required">*</span></label>
-          <input 
-            type="text" 
-            id="destinataire_facture" 
+          <input
+            type="text"
+            id="destinataire_facture"
             formControlName="destinataire_facture"
             [class.invalid]="isFieldInvalid('destinataire_facture')"
             placeholder="M. Jean Dupont"
@@ -40,9 +40,9 @@
         <div class="form-group">
           <label for="siret">SIRET <span class="required">*</span></label>
           <div class="siret-input-wrapper">
-            <input 
-              type="text" 
-              id="siret" 
+            <input
+              type="text"
+              id="siret"
               formControlName="siret"
               [class.invalid]="isFieldInvalid('siret')"
               [class.valid]="siretValid"
@@ -72,9 +72,9 @@
 
       <div class="form-group">
         <label for="raison_sociale">Raison sociale <span class="required">*</span></label>
-        <input 
-          type="text" 
-          id="raison_sociale" 
+        <input
+          type="text"
+          id="raison_sociale"
           formControlName="raison_sociale"
           [class.invalid]="isFieldInvalid('raison_sociale')"
           placeholder="Société ACME SARL"
@@ -87,12 +87,12 @@
 
     <div class="form-section">
       <h2>Adresse</h2>
-      
+
       <div class="form-group">
         <label for="adresse_ligne1">Adresse ligne 1 <span class="required">*</span></label>
-        <input 
-          type="text" 
-          id="adresse_ligne1" 
+        <input
+          type="text"
+          id="adresse_ligne1"
           formControlName="adresse_ligne1"
           [class.invalid]="isFieldInvalid('adresse_ligne1')"
           placeholder="15 rue de la Paix"
@@ -104,9 +104,9 @@
 
       <div class="form-group">
         <label for="adresse_ligne2">Adresse ligne 2</label>
-        <input 
-          type="text" 
-          id="adresse_ligne2" 
+        <input
+          type="text"
+          id="adresse_ligne2"
           formControlName="adresse_ligne2"
           placeholder="Bâtiment A, Étage 3"
         />
@@ -115,9 +115,9 @@
       <div class="form-row">
         <div class="form-group">
           <label for="code_postal">Code postal <span class="required">*</span></label>
-          <input 
-            type="text" 
-            id="code_postal" 
+          <input
+            type="text"
+            id="code_postal"
             formControlName="code_postal"
             [class.invalid]="isFieldInvalid('code_postal')"
             placeholder="75001"
@@ -129,9 +129,9 @@
 
         <div class="form-group">
           <label for="ville">Ville <span class="required">*</span></label>
-          <input 
-            type="text" 
-            id="ville" 
+          <input
+            type="text"
+            id="ville"
             formControlName="ville"
             [class.invalid]="isFieldInvalid('ville')"
             placeholder="Paris"
@@ -143,9 +143,9 @@
 
         <div class="form-group">
           <label for="pays">Pays <span class="required">*</span></label>
-          <input 
-            type="text" 
-            id="pays" 
+          <input
+            type="text"
+            id="pays"
             formControlName="pays"
             [class.invalid]="isFieldInvalid('pays')"
             placeholder="France"
@@ -159,12 +159,12 @@
 
     <div class="form-section">
       <h2>Informations complémentaires</h2>
-      
+
       <div class="form-group">
         <label for="telephone">Téléphone</label>
-        <input 
-          type="tel" 
-          id="telephone" 
+        <input
+          type="tel"
+          id="telephone"
           formControlName="telephone"
           placeholder="0123456789"
         />
@@ -172,8 +172,8 @@
 
       <div class="form-group">
         <label for="commentaire">Commentaire</label>
-        <textarea 
-          id="commentaire" 
+        <textarea
+          id="commentaire"
           formControlName="commentaire"
           rows="4"
           placeholder="Notes ou remarques sur ce compte..."
@@ -182,8 +182,8 @@
 
       <div class="form-group checkbox-group">
         <label>
-          <input 
-            type="checkbox" 
+          <input
+            type="checkbox"
             formControlName="actif"
           />
           <span>Compte actif</span>

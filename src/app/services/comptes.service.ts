@@ -78,10 +78,10 @@ export class ComptesService {
     return this.http.get<any>(this.apiUrl, { params }).pipe(
       map(response => {
         console.log('Raw API response:', response);
-        
+
         // Si la réponse est directement un tableau
         const data = Array.isArray(response) ? response : (response.data || []);
-        
+
         const transformed = {
           data: data.map((c: any) => this.transformCompte(c)),
           total: response.total || data.length,
