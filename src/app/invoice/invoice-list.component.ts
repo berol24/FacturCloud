@@ -2,7 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { InvoiceService } from './invoice.service';
-import { AuthService } from '../auth/auth.service';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'invoice-list',
@@ -83,6 +83,12 @@ import { AuthService } from '../auth/auth.service';
     </div>
   `,
   styles: [`
+    :host {
+      display: block;
+      min-height: 100vh;
+      background: #0a0a0a;
+    }
+
     .list-container {
       max-width: 1200px;
       margin: 0 auto;
@@ -103,12 +109,12 @@ import { AuthService } from '../auth/auth.service';
       margin: 0 0 8px 0;
       font-size: 32px;
       font-weight: 700;
-      color: var(--accent);
+      color: #007bff;
     }
 
     .subtitle {
       margin: 0;
-      color: var(--muted);
+      color: #888888;
       font-size: 14px;
     }
 
@@ -154,18 +160,18 @@ import { AuthService } from '../auth/auth.service';
       margin: 0 0 12px 0;
       font-size: 24px;
       font-weight: 600;
-      color: var(--accent);
+      color: #007bff;
     }
 
     .empty-state p,
     .error-state p {
       margin: 0 0 24px 0;
-      color: var(--muted);
+      color: #888888;
       font-size: 14px;
     }
 
     .error-text {
-      color: var(--danger) !important;
+      color: #dc3545 !important;
       margin-bottom: 16px !important;
     }
 
@@ -176,9 +182,9 @@ import { AuthService } from '../auth/auth.service';
     }
 
     .invoice-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
       padding: 24px;
       display: flex;
       flex-direction: column;
@@ -188,8 +194,8 @@ import { AuthService } from '../auth/auth.service';
     }
 
     .invoice-card:hover {
-      border-color: var(--accent);
-      box-shadow: var(--shadow);
+      border-color: #007bff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
       transform: translateY(-2px);
     }
 
@@ -198,19 +204,19 @@ import { AuthService } from '../auth/auth.service';
       justify-content: space-between;
       align-items: center;
       padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid #2a2a2a;
     }
 
     .invoice-id {
       font-size: 18px;
       font-weight: 700;
-      color: var(--accent);
+      color: #007bff;
       letter-spacing: 0.5px;
     }
 
     .invoice-date {
       font-size: 12px;
-      color: var(--muted);
+      color: #888888;
       font-weight: 500;
     }
 
@@ -235,12 +241,12 @@ import { AuthService } from '../auth/auth.service';
     }
 
     .info-item .label {
-      color: var(--muted);
+      color: #888888;
       font-weight: 500;
     }
 
     .info-item .value {
-      color: var(--accent);
+      color: #007bff;
       font-weight: 500;
     }
 
@@ -249,30 +255,30 @@ import { AuthService } from '../auth/auth.service';
       justify-content: space-between;
       align-items: center;
       padding-top: 16px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid #2a2a2a;
     }
 
     .total-label {
       font-size: 14px;
-      color: var(--muted);
+      color: #888888;
       font-weight: 500;
     }
 
     .total-value {
       font-size: 20px;
       font-weight: 700;
-      color: var(--accent);
+      color: #007bff;
       font-variant-numeric: tabular-nums;
     }
 
     .card-footer {
       padding-top: 16px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid #2a2a2a;
     }
 
     .btn-link {
       display: inline-block;
-      color: var(--accent);
+      color: #007bff;
       font-weight: 500;
       font-size: 14px;
       text-decoration: none;
@@ -280,8 +286,55 @@ import { AuthService } from '../auth/auth.service';
     }
 
     .btn-link:hover {
-      color: var(--accent-hover);
+      color: #0056b3;
       text-decoration: underline;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-primary {
+      background: #007bff;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #0056b3;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: #1a1a1a;
+      color: #ffffff;
+      border: 1px solid #2a2a2a;
+    }
+
+    .btn-secondary:hover {
+      background: #111111;
+      border-color: #007bff;
+    }
+
+    .loading-state p,
+    .empty-state p,
+    .error-state p {
+      color: #cccccc;
     }
 
     @media (max-width: 768px) {

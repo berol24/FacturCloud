@@ -120,7 +120,7 @@ export class DashboardComponent implements OnInit {
 
   onNewInvoice(): void {
     console.log('Créer nouvelle facture');
-    // TODO: Implémenter la navigation vers la création de facture
+    this.router.navigate(['/create-invoice']);
   }
 
   onNewClient(): void {

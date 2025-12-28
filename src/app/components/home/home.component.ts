@@ -11,9 +11,14 @@ import { RouterLink } from '@angular/router';
       <div class="home-content">
         <h1>Bienvenue sur MyInvoice</h1>
         <p>Gérez vos factures facilement</p>
-        <a routerLink="/dashboard" class="btn-dashboard">
-          Accéder au Dashboard
-        </a>
+        <div class="home-buttons">
+          <a routerLink="/login" class="btn btn-login">
+            Se connecter
+          </a>
+          <a routerLink="/dashboard" class="btn btn-dashboard">
+            Accéder au Dashboard
+          </a>
+        </div>
       </div>
     </div>
   `,
@@ -43,15 +48,37 @@ import { RouterLink } from '@angular/router';
       margin-bottom: 2rem;
     }
 
-    .btn-dashboard {
+    .home-buttons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
       display: inline-block;
       padding: 12px 30px;
-      background-color: #fff;
-      color: #000;
       text-decoration: none;
       border-radius: 4px;
       font-weight: bold;
       transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-login {
+      background-color: #007bff;
+      color: #fff;
+    }
+
+    .btn-login:hover {
+      background-color: #0056b3;
+      transform: translateY(-2px);
+    }
+
+    .btn-dashboard {
+      background-color: #fff;
+      color: #000;
     }
 
     .btn-dashboard:hover {

@@ -6,6 +6,9 @@ import { CompteDetail } from './components/comptes/compte-detail/compte-detail';
 import { CompteFormComponent } from './components/comptes/compte-form/compte-form';
 import { Login } from './pages/login/login';
 import { CreateClient } from './pages/create-client/create-client';
+import { InvoiceWizardComponent } from './invoice/invoice-wizard.component';
+import { InvoiceListComponent } from './invoice/invoice-list.component';
+import { InvoiceDetailComponent } from './invoice/invoice-detail.component';
 import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
@@ -44,6 +47,21 @@ export const routes: Routes = [
   {
     path: 'comptes/:id',
     component: CompteDetail,
+    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+  },
+  {
+    path: 'create-invoice',
+    component: InvoiceWizardComponent,
+    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+  },
+  {
+    path: 'invoices',
+    component: InvoiceListComponent,
+    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+  },
+  {
+    path: 'invoices/:id',
+    component: InvoiceDetailComponent,
     // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
   },
 ];

@@ -56,6 +56,26 @@ export class AuthService {
     }
   }
 
+  isLoggedIn(): boolean {
+    const token = this.getToken();
+    if (!token) return false;
+    
+    try {
+      // Vérifier si le token est expiré
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const exp = payload.exp;
+      if (exp) {
+        const now = Math.floor(Date.now() / 1000);
+        return exp > now;
+      }
+      // Si pas d'expiration, on considère qu'il est valide
+      return true;
+    } catch (error) {
+      console.error('Error checking token validity:', error);
+      return false;
+    }
+  }
+
   logout() {
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
