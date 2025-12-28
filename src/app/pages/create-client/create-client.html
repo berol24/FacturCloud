@@ -1,0 +1,307 @@
+<div class="split-container">
+  <div class="right-side">
+    <div class="login-card">
+      <header>
+        <h1 class="logo-text">FacturCloud</h1>
+        <h2 class="subtitle">Créer un compte client</h2>
+      </header>
+
+      <!-- BARRE DE PROGRESSION  -->
+      <div class="progress-bar-container">
+        <div 
+          class="progress-bar-segment" 
+          *ngFor="let step of [1, 2, 3]; let i = index"
+          [class.active]="step <= currentStep"
+          [class.completed]="step < currentStep"
+        >
+          <div class="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- INDICATEUR D'ÉTAPE -->
+      <div class="step-indicator">
+        <span class="step-number">Etape {{ currentStep }}/{{ totalSteps }}</span>
+        <span class="step-title">
+          {{ currentStep === 1 ? 'Informations de connexion' : 
+             currentStep === 2 ? 'Informations légales' : 
+             'Adresse' }}
+        </span>
+      </div>
+
+      <form class="login-form">
+        
+        <!-- ========== ÉTAPE 1: INFORMATIONS DE CONNEXION ========== -->
+        <div class="step-content" *ngIf="currentStep === 1">
+          
+          <!-- NOM CLIENT -->
+          <div class="input-group">
+            <label>Nom du client <span class="required">*</span></label>
+            <input
+              type="text"
+              name="nomClient"
+              placeholder="Nom complet du client"
+              [(ngModel)]="client.nomClient"
+              required
+              minlength="3"
+            />
+            <small class="error" *ngIf="client.nomClient && client.nomClient.length < 3">
+              Le nom doit contenir au moins 3 caractères
+            </small>
+          </div>
+
+          <!-- EMAIL -->
+          <div class="input-group">
+            <label>Email <span class="required">*</span></label>
+            <input
+              type="email"
+              name="email"
+              placeholder="nom@gmail.com"
+              [(ngModel)]="client.email"
+              required
+            />
+            <small class="error" *ngIf="client.email && !isValidEmail(client.email)">
+              Email invalide
+            </small>
+          </div>
+
+          <!-- MOT DE PASSE -->
+          <div class="input-group">
+            <label>Mot de passe <span class="required">*</span></label>
+            <input
+              type="password"
+              name="password"
+              placeholder="••••••••"
+              [(ngModel)]="client.password"
+              required
+              (input)="checkPassword()"
+            />
+
+            <ul class="password-rules">
+              <li [class.valid]="passwordRules.length">
+                <span class="rule-icon">{{ passwordRules.length ? '✓' : '○' }}</span>
+                8 caractères minimum
+              </li>
+              <li [class.valid]="passwordRules.uppercase">
+                <span class="rule-icon">{{ passwordRules.uppercase ? '✓' : '○' }}</span>
+                1 majuscule
+              </li>
+              <li [class.valid]="passwordRules.lowercase">
+                <span class="rule-icon">{{ passwordRules.lowercase ? '✓' : '○' }}</span>
+                1 minuscule
+              </li>
+              <li [class.valid]="passwordRules.number">
+                <span class="rule-icon">{{ passwordRules.number ? '✓' : '○' }}</span>
+                1 chiffre
+              </li>
+              <li [class.valid]="passwordRules.special">
+                <span class="rule-icon">{{ passwordRules.special ? '✓' : '○' }}</span>
+                1 caractère spécial
+              </li>
+            </ul>
+          </div>
+
+          <!-- CONFIRM PASSWORD -->
+          <div class="input-group">
+            <label>Confirmer le mot de passe <span class="required">*</span></label>
+            <input
+              type="password"
+              name="confirmPassword"
+              placeholder="••••••••"
+              [(ngModel)]="client.confirmPassword"
+              required
+            />
+            <small
+              class="error"
+              *ngIf="client.confirmPassword && client.password !== client.confirmPassword"
+            >
+              Les mots de passe ne correspondent pas
+            </small>
+          </div>
+
+        </div>
+
+        <!-- ========== ÉTAPE 2: INFORMATIONS LÉGALES ========== -->
+        <div class="step-content" *ngIf="currentStep === 2">
+          
+          <!-- SIRET -->
+          <div class="input-group">
+            <label>SIRET <span class="required">*</span></label>
+            <input
+              type="text"
+              name="siret"
+              placeholder="123 456 789 01234"
+              [(ngModel)]="client.siret"
+              (input)="formatSiret()"
+              maxlength="17"
+              required
+            />
+            <small class="helper-text">14 chiffres - Format: XXX XXX XXX XXXXX</small>
+            <small class="error" *ngIf="client.siret && !validateSiret()">
+              Le SIRET doit contenir exactement 14 chiffres
+            </small>
+          </div>
+
+          <!-- RAISON SOCIALE -->
+          <div class="input-group">
+            <label>Raison sociale <span class="required">*</span></label>
+            <input
+              type="text"
+              name="raisonSociale"
+              placeholder="Nom de l'entreprise"
+              [(ngModel)]="client.raisonSociale"
+              required
+            />
+            <small class="error" *ngIf="client.raisonSociale && client.raisonSociale.trim().length === 0">
+              La raison sociale est obligatoire
+            </small>
+          </div>
+
+        </div>
+
+        <!-- ========== ÉTAPE 3: ADRESSE ========== -->
+        <div class="step-content" *ngIf="currentStep === 3">
+          
+          <!-- ADRESSE LIGNE 1 -->
+          <div class="input-group">
+            <label>Adresse ligne 1 <span class="required">*</span></label>
+            <input
+              type="text"
+              name="adresseLigne1"
+              placeholder="Numéro et nom de rue"
+              [(ngModel)]="client.adresseLigne1"
+              required
+            />
+            <small class="error" *ngIf="client.adresseLigne1 && client.adresseLigne1.trim().length === 0">
+              L'adresse est obligatoire
+            </small>
+          </div>
+
+          <!-- ADRESSE LIGNE 2 -->
+          <div class="input-group">
+            <label>Adresse ligne 2 <span class="optional-label">(optionnel)</span></label>
+            <input
+              type="text"
+              name="adresseLigne2"
+              placeholder="Complément d'adresse"
+              [(ngModel)]="client.adresseLigne2"
+            />
+          </div>
+
+          <!-- CODE POSTAL ET VILLE -->
+          <div class="input-row">
+            <div class="input-group">
+              <label>Code postal <span class="required">*</span></label>
+              <input
+                type="text"
+                name="codePostal"
+                placeholder="75001"
+                [(ngModel)]="client.codePostal"
+                maxlength="5"
+                pattern="[0-9]*"
+                required
+              />
+              <small class="error" *ngIf="client.codePostal && !validateCodePostal()">
+                5 chiffres requis
+              </small>
+            </div>
+
+            <div class="input-group">
+              <label>Ville <span class="required">*</span></label>
+              <input
+                type="text"
+                name="ville"
+                placeholder="Paris"
+                [(ngModel)]="client.ville"
+                required
+              />
+              <small class="error" *ngIf="client.ville && client.ville.trim().length === 0">
+                La ville est obligatoire
+              </small>
+            </div>
+          </div>
+
+          <!-- PAYS -->
+          <div class="input-group">
+            <label>Pays <span class="required">*</span></label>
+            <input
+              type="text"
+              name="pays"
+              placeholder="France"
+              [(ngModel)]="client.pays"
+              required
+            />
+            <small class="error" *ngIf="client.pays && client.pays.trim().length === 0">
+              Le pays est obligatoire
+            </small>
+          </div>
+
+          <!-- COMMENTAIRE -->
+          <div class="input-group">
+            <label>Commentaire <span class="optional-label">(optionnel)</span></label>
+            <textarea
+              name="commentaire"
+              placeholder="Notes ou informations complémentaires..."
+              [(ngModel)]="client.commentaire"
+              rows="3"
+            ></textarea>
+          </div>
+
+        </div>
+
+        <!-- BOUTONS DE NAVIGATION -->
+        <div class="button-group">
+          <button 
+            type="button" 
+            class="btn-secondary" 
+            *ngIf="currentStep > 1"
+            (click)="prevStep()"
+          >
+            ← Retour
+          </button>
+
+          <button 
+            type="button" 
+            class="btn-submit" 
+            *ngIf="currentStep < totalSteps"
+            [disabled]="!canGoToNextStep()"
+            (click)="nextStep()"
+          >
+            Suivant →
+          </button>
+
+          <button 
+            type="button" 
+            class="btn-submit" 
+            *ngIf="currentStep === totalSteps"
+            [disabled]="!canGoToNextStep() || isLoading"
+            [class.loading]="isLoading"
+            [class.success]="isSuccess"
+            (click)="submit()"
+          >
+            <span class="btn-text" *ngIf="!isLoading && !isSuccess">Créer le compte</span>
+            <span class="btn-loader" *ngIf="isLoading"></span>
+            <span class="btn-text" *ngIf="isSuccess">✓ Compte créé</span>
+          </button>
+        </div>
+
+      </form>
+
+      <footer class="login-footer">
+        <p>
+          Déjà un compte ?
+          <a class="accent-link" routerLink="/login">Se connecter</a>
+        </p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="left-side">
+    <div class="illustration-wrapper">
+      <img src="assets/figure.png" alt="Aperçu FacturCloud" class="dashboard-img" />
+      <div class="welcome-text">
+        <h2>Bienvenue sur FacturCloud.</h2>
+        <p>Créez votre compte et gérez vos factures simplement et rapidement.</p>
+      </div>
+    </div>
+  </div>
+</div>

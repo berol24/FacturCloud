@@ -1,0 +1,77 @@
+<div class="split-container">
+  <div class="right-side">
+    <div class="login-card">
+      <header>
+        <h1 class="logo-text">FacturCloud</h1>
+        <h2 class="subtitle">Connectez-vous</h2>
+      </header>
+
+      <form class="login-form" (ngSubmit)="submit()" #form="ngForm">
+        <div class="input-group">
+          <label>Email</label>
+          <input 
+            type="email" 
+            name="email"
+            placeholder="nom@societe.com"
+            [(ngModel)]="credentials.email"
+            required
+            email
+            #emailInput="ngModel"
+          />
+          <small class="error" *ngIf="emailInput.invalid && emailInput.touched">
+            Email invalide
+          </small>
+        </div>
+
+        <div class="input-group">
+          <label>Mot de passe</label>
+          <input 
+            type="password"
+            name="password"
+            placeholder="••••••••"
+            [(ngModel)]="credentials.password"
+            required
+            minlength="8"
+            #passwordInput="ngModel"
+          />
+          <small class="error" *ngIf="passwordInput.invalid && passwordInput.touched">
+            Le mot de passe doit contenir au moins 8 caractères
+          </small>
+        </div>
+
+        <button 
+          type="submit" 
+          class="btn-submit"
+          [disabled]="form.invalid || isLoading"
+          [class.loading]="isLoading"
+          [class.success]="isSuccess"
+        >
+          <span class="btn-text" *ngIf="!isLoading && !isSuccess">Se connecter</span>
+          <span class="btn-loader" *ngIf="isLoading"></span>
+          <span class="btn-text" *ngIf="isSuccess">✓ Connecté</span>
+        </button>
+      </form>
+
+      <footer class="login-footer">
+        <p>
+          Pas encore de compte ?
+          <a class="accent-link" routerLink="/create-client">Démarrer maintenant</a>
+        </p>
+        <a class="back-link" routerLink="/">Retourner à l'accueil</a>
+      </footer>
+    </div>
+  </div>
+
+  <div class="left-side">
+    <div class="illustration-wrapper">
+      <img src="assets/figure.png" alt="Aperçu FacturCloud" class="dashboard-img" />
+
+      <div class="welcome-text">
+        <h2>Gérez vos factures en un clic.</h2>
+        <p>
+          Rejoignez des milliers d'entreprises qui automatisent leur comptabilité avec FacturCloud.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
