@@ -393,11 +393,9 @@ import { InvoiceService } from './invoice.service';
         flex-direction: column;
         gap: 16px;
       }
-
       .parties-section {
         grid-template-columns: 1fr;
       }
-
       .totals-container {
         width: 100%;
       }

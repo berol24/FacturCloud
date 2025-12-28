@@ -1,8 +1,10 @@
-import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, timeout, catchError } from 'rxjs/operators';
+import { throwError } from 'rxjs';
 import { Compte, CompteFilters, ComptesResponse } from '../models/compte.models';
+import { AuthService } from './auth.service';
 
 interface ClientFromAPI {
   id: number;
@@ -43,9 +45,20 @@ interface ComptesResponseFromAPI {
   providedIn: 'root',
 })
 export class ComptesService {
-  private apiUrl = 'http://localhost:3000/comptes';
+  // Utiliser le proxy au lieu de l'URL complète pour éviter les problèmes CORS
+  private apiUrl = '/comptes';
+  private authService = inject(AuthService);
 
   constructor(private http: HttpClient) {}
+
+  private getHeaders(): HttpHeaders {
+    const token = this.authService.getToken();
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    });
+    return headers;
+  }
 
   private transformCompte(apiCompte: CompteFromAPI): Compte {
     return {
@@ -75,9 +88,15 @@ export class ComptesService {
       if (filters.actif !== undefined) params = params.set('actif', filters.actif.toString());
     }
 
-    return this.http.get<any>(this.apiUrl, { params }).pipe(
+    console.log('[ComptesService] Appel API:', this.apiUrl, 'avec params:', params.toString());
+    
+    return this.http.get<any>(this.apiUrl, { 
+      params,
+      headers: this.getHeaders()
+    }).pipe(
+      timeout(10000), // Timeout de 10 secondes
       map(response => {
-        console.log('Raw API response:', response);
+        console.log('[ComptesService] Raw API response:', response);
 
         // Si la réponse est directement un tableau
         const data = Array.isArray(response) ? response : (response.data || []);
@@ -89,8 +108,12 @@ export class ComptesService {
           limit: response.limit || 10,
           totalPages: response.totalPages || Math.ceil((response.total || data.length) / (response.limit || 10)),
         };
-        console.log('Transformed response:', transformed);
+        console.log('[ComptesService] Transformed response:', transformed);
         return transformed;
+      }),
+      catchError(error => {
+        console.error('[ComptesService] Erreur lors de la récupération des comptes:', error);
+        return throwError(() => error);
       })
     );
   }

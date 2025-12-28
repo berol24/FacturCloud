@@ -4,12 +4,22 @@ import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { ComptesComponent } from './components/comptes/comptes.component';
 import { CompteDetail } from './components/comptes/compte-detail/compte-detail';
 import { CompteFormComponent } from './components/comptes/compte-form/compte-form';
+import { Login } from './pages/login/login';
+import { CreateClient } from './pages/create-client/create-client';
 import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
   {
     path: '',
     component: HomeComponent,
+  },
+  {
+    path: 'login',
+    component: Login,
+  },
+  {
+    path: 'create-client',
+    component: CreateClient,
   },
   {
     path: 'dashboard',

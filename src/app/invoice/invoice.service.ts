@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+﻿import { Injectable, signal, computed, inject } from '@angular/core';
 import type { Invoice, Customer, Product } from './models';
 import { AuthService } from '../services/auth.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -163,10 +163,24 @@ export class InvoiceService {
       const response = await firstValueFrom(
         this.http.post<any>(url, dto, { headers: this.getHeaders() })
       );
-      console.log('[InvoiceService] ✅ Facture créée:', response);
+      console.log('[InvoiceService] Ô£à Facture cr├®├®e:', response);
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ❌ Erreur lors de la création:', error);
+      console.error('[InvoiceService] ÔØî Erreur lors de la cr├®ation:', error);
+      throw error;
+    }
+  }
+
+  async findAll(): Promise<any[]> {
+    const API_BASE = this.getApiBase();
+    const url = `${API_BASE}/factures`;
+    try {
+      const response = await firstValueFrom(
+        this.http.get<any[]>(url, { headers: this.getHeaders() })
+      );
+      return response || [];
+    } catch (error: any) {
+      console.error('[InvoiceService] Erreur lors de la récupération des factures:', error);
       throw error;
     }
   }
@@ -180,7 +194,7 @@ export class InvoiceService {
       );
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ❌ Erreur lors de la récupération:', error);
+      console.error('[InvoiceService] ÔØî Erreur lors de la r├®cup├®ration:', error);
       throw error;
     }
   }
@@ -192,10 +206,10 @@ export class InvoiceService {
       const response = await firstValueFrom(
         this.http.patch<any>(url, patch, { headers: this.getHeaders() })
       );
-      console.log('[InvoiceService] ✅ Facture mise à jour:', response);
+      console.log('[InvoiceService] Ô£à Facture mise ├á jour:', response);
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ❌ Erreur lors de la mise à jour:', error);
+      console.error('[InvoiceService] ÔØî Erreur lors de la mise ├á jour:', error);
       throw error;
     }
   }
@@ -209,7 +223,7 @@ export class InvoiceService {
       );
       return response;
     } catch (error: any) {
-      console.warn('[InvoiceService] Compte non trouvé pour SIRET:', siret);
+      console.warn('[InvoiceService] Compte non trouv├® pour SIRET:', siret);
       return null;
     }
   }
@@ -221,10 +235,10 @@ export class InvoiceService {
       const response = await firstValueFrom(
         this.http.post<any>(url, {}, { headers: this.getHeaders() })
       );
-      console.log('[InvoiceService] ✅ Facture finalisée:', response);
+      console.log('[InvoiceService] Ô£à Facture finalis├®e:', response);
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ❌ Erreur lors de la finalisation:', error);
+      console.error('[InvoiceService] ÔØî Erreur lors de la finalisation:', error);
       throw error;
     }
   }
@@ -236,10 +250,10 @@ export class InvoiceService {
       const response = await firstValueFrom(
         this.http.post<any>(url, {}, { headers: this.getHeaders() })
       );
-      console.log('[InvoiceService] ✅ Facture publiée:', response);
+      console.log('[InvoiceService] Ô£à Facture publi├®e:', response);
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ❌ Erreur lors de la publication:', error);
+      console.error('[InvoiceService] ÔØî Erreur lors de la publication:', error);
       throw error;
     }
   }
@@ -253,7 +267,7 @@ export class InvoiceService {
       );
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ❌ Erreur lors du téléchargement PDF:', error);
+      console.error('[InvoiceService] ÔØî Erreur lors du t├®l├®chargement PDF:', error);
       throw error;
     }
   }
@@ -265,10 +279,10 @@ export class InvoiceService {
       const response = await firstValueFrom(
         this.http.delete<any>(url, { headers: this.getHeaders() })
       );
-      console.log('[InvoiceService] ✅ Facture supprimée:', response);
+      console.log('[InvoiceService] Ô£à Facture supprim├®e:', response);
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ❌ Erreur lors de la suppression:', error);
+      console.error('[InvoiceService] ÔØî Erreur lors de la suppression:', error);
       throw error;
     }
   }

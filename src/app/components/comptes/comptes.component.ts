@@ -45,21 +45,35 @@ export class ComptesComponent implements OnInit {
     this.error = null;
     this.cdr.detectChanges();
 
-    console.log('Loading comptes with filters:', this.filters);
+    console.log('[ComptesComponent] Loading comptes with filters:', this.filters);
     this.comptesService.getComptes(this.filters).subscribe({
       next: (response: ComptesResponse) => {
-        console.log('Comptes loaded successfully:', response);
-        this.comptes = response.data;
-        this.total = response.total;
-        this.totalPages = response.totalPages;
+        console.log('[ComptesComponent] Comptes loaded successfully:', response);
+        this.comptes = response.data || [];
+        this.total = response.total || 0;
+        this.totalPages = response.totalPages || 0;
         this.loading = false;
-        console.log('Loading set to false, comptes length:', this.comptes.length);
+        console.log('[ComptesComponent] Loading set to false, comptes length:', this.comptes.length);
         this.cdr.detectChanges();
       },
       error: (err: any) => {
-        console.error('Error loading comptes:', err);
-        this.error = 'Erreur lors du chargement des comptes';
+        console.error('[ComptesComponent] Error loading comptes:', err);
+        
+        // Messages d'erreur plus détaillés
+        if (err.name === 'TimeoutError') {
+          this.error = 'Le serveur met trop de temps à répondre. Vérifiez que le backend est démarré sur http://localhost:3000';
+        } else if (err.status === 0) {
+          this.error = 'Impossible de se connecter au serveur. Vérifiez que le backend est démarré sur http://localhost:3000';
+        } else if (err.status === 401) {
+          this.error = 'Authentification requise. Veuillez vous connecter.';
+        } else if (err.status === 404) {
+          this.error = 'Endpoint non trouvé. Vérifiez la configuration de l\'API.';
+        } else {
+          this.error = `Erreur lors du chargement des comptes: ${err.message || err.statusText || 'Erreur inconnue'}`;
+        }
+        
         this.loading = false;
+        this.comptes = []; // Réinitialiser la liste en cas d'erreur
         this.cdr.detectChanges();
       },
     });
