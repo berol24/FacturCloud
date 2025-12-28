@@ -16,6 +16,8 @@ export class CreateClient {
   totalSteps = 3;
 
   client = {
+    prenom: '',
+    nom: '',
     nomClient: '',
     email: '',
     password: '',
@@ -95,15 +97,23 @@ export class CreateClient {
   canGoToNextStep(): boolean {
     switch (this.currentStep) {
       case 1:
+        // Étape 1: Informations personnelles (User)
         return (
-          this.client.nomClient.length >= 3 &&
+          this.client.prenom.trim().length >= 2 &&
+          this.client.nom.trim().length >= 2 &&
           this.isValidEmail(this.client.email) &&
           this.isPasswordValid() &&
           this.client.password === this.client.confirmPassword
         );
       case 2:
-        return this.validateSiret() && this.client.raisonSociale.trim().length > 0;
+        // Étape 2: Informations entreprise (Client)
+        return (
+          this.client.nomClient.trim().length >= 3 &&
+          this.validateSiret() &&
+          this.client.raisonSociale.trim().length > 0
+        );
       case 3:
+        // Étape 3: Adresse
         return (
           this.client.adresseLigne1.trim().length > 0 &&
           this.validateCodePostal() &&
@@ -144,9 +154,17 @@ export class CreateClient {
     this.isLoading = true;
 
     const payload: ClientCreateDto = {
-      nom: this.client.nomClient,
+      // User
+      prenom: this.client.prenom,
+      nom: this.client.nom,
       email: this.client.email,
       password: this.client.password,
+
+      // Client
+      nomClient: this.client.nomClient,
+      emailClient: this.client.email, // optionnel mais logique
+      editeur_facture: true,
+
       siret: this.client.siret.replace(/\s/g, ''),
       raison_sociale: this.client.raisonSociale,
       adresse_ligne1: this.client.adresseLigne1,

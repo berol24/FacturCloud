@@ -3,9 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 export interface ClientCreateDto {
+  // Informations User (étape 1)
+  prenom: string;
   nom: string;
   email: string;
   password: string;
+  // Informations Client (étapes 2 & 3)
+  nomClient: string;
+  emailClient?: string;
   editeur_facture?: boolean;
   siret?: string | null;
   raison_sociale?: string | null;
@@ -18,15 +23,33 @@ export interface ClientCreateDto {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ClientService {
-
   private apiUrl = 'http://localhost:3000/clients';
 
   constructor(private http: HttpClient) {}
 
   createClient(client: ClientCreateDto): Observable<any> {
-    return this.http.post(this.apiUrl, client);
+    // Mapper les champs pour correspondre au backend
+    const payload = {
+      prenom: client.prenom,
+      nom: client.nom,
+      userEmail: client.email, // ← Le backend attend "userEmail"
+      password: client.password,
+      nomClient: client.nomClient,
+      clientEmail: client.emailClient, // ← Le backend attend "clientEmail"
+      editeur_facture: client.editeur_facture,
+      siret: client.siret,
+      raison_sociale: client.raison_sociale,
+      adresse_ligne1: client.adresse_ligne1,
+      adresse_ligne2: client.adresse_ligne2,
+      code_postal: client.code_postal,
+      ville: client.ville,
+      pays: client.pays,
+      commentaire: client.commentaire,
+    };
+
+    return this.http.post(this.apiUrl, payload);
   }
 }

@@ -6,7 +6,7 @@
         <h2 class="subtitle">Créer un compte client</h2>
       </header>
 
-      <!-- BARRE DE PROGRESSION  -->
+      <!-- BARRE DE PROGRESSION (Style Stories WhatsApp) -->
       <div class="progress-bar-container">
         <div 
           class="progress-bar-segment" 
@@ -20,7 +20,7 @@
 
       <!-- INDICATEUR D'ÉTAPE -->
       <div class="step-indicator">
-        <span class="step-number">Etape {{ currentStep }}/{{ totalSteps }}</span>
+        <span class="step-number">Étape {{ currentStep }}/{{ totalSteps }}</span>
         <span class="step-title">
           {{ currentStep === 1 ? 'Informations de connexion' : 
              currentStep === 2 ? 'Informations légales' : 
@@ -33,19 +33,35 @@
         <!-- ========== ÉTAPE 1: INFORMATIONS DE CONNEXION ========== -->
         <div class="step-content" *ngIf="currentStep === 1">
           
-          <!-- NOM CLIENT -->
+          <!-- PRÉNOM -->
           <div class="input-group">
-            <label>Nom du client <span class="required">*</span></label>
+            <label>Prénom <span class="required">*</span></label>
             <input
               type="text"
-              name="nomClient"
-              placeholder="Nom complet du client"
-              [(ngModel)]="client.nomClient"
+              name="prenom"
+              placeholder="Votre prénom"
+              [(ngModel)]="client.prenom"
               required
-              minlength="3"
+              minlength="2"
             />
-            <small class="error" *ngIf="client.nomClient && client.nomClient.length < 3">
-              Le nom doit contenir au moins 3 caractères
+            <small class="error" *ngIf="client.prenom && client.prenom.trim().length < 2">
+              Le prénom doit contenir au moins 2 caractères
+            </small>
+          </div>
+
+          <!-- NOM -->
+          <div class="input-group">
+            <label>Nom <span class="required">*</span></label>
+            <input
+              type="text"
+              name="nom"
+              placeholder="Votre nom"
+              [(ngModel)]="client.nom"
+              required
+              minlength="2"
+            />
+            <small class="error" *ngIf="client.nom && client.nom.trim().length < 2">
+              Le nom doit contenir au moins 2 caractères
             </small>
           </div>
 
@@ -122,6 +138,37 @@
 
         <!-- ========== ÉTAPE 2: INFORMATIONS LÉGALES ========== -->
         <div class="step-content" *ngIf="currentStep === 2">
+
+          <!-- NOM CLIENT -->
+          <div class="input-group">
+            <label>Nom du client <span class="required">*</span></label>
+            <input
+              type="text"
+              name="nomClient"
+              placeholder="Nom complet du client"
+              [(ngModel)]="client.nomClient"
+              required
+              minlength="3"
+            />
+            <small class="error" *ngIf="client.nomClient && client.nomClient.length < 3">
+              Le nom doit contenir au moins 3 caractères
+            </small>
+          </div>
+
+          <!-- EMAIL -->
+          <div class="input-group">
+            <label>Email <span class="required">*</span></label>
+            <input
+              type="email"
+              name="email"
+              placeholder="contact@société.com"
+              [(ngModel)]="client.email"
+              required
+            />
+            <small class="error" *ngIf="client.email && !isValidEmail(client.email)">
+              Email invalide
+            </small>
+          </div>
           
           <!-- SIRET -->
           <div class="input-group">
