@@ -37,6 +37,25 @@ export class AuthService {
     return localStorage.getItem('refresh_token');
   }
 
+  getToken(): string | null {
+    return this.getAccessToken();
+  }
+
+  getClientId(): number | null {
+    const token = this.getToken();
+    if (!token) return null;
+
+    try {
+      // Décoder le token JWT (format: header.payload.signature)
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      // Le clientId peut être dans différentes propriétés selon votre backend
+      return payload.clientId || payload.client_id || payload.sub || null;
+    } catch (error) {
+      console.error('Error decoding token:', error);
+      return null;
+    }
+  }
+
   logout() {
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
