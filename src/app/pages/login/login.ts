@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService, LoginDto } from '../../services/auth.service';
 import { HttpClientModule } from '@angular/common/http';
-import { from } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -20,26 +19,25 @@ export class Login {
 
   constructor(private router: Router, private authService: AuthService) {}
 
-  submit() {
+  async submit() {
     if (!this.credentials.email || !this.credentials.password) return;
 
     this.isLoading = true;
 
-    this.authService.login(this.credentials).subscribe({
-      next: (res) => {
-        this.authService.saveTokens(res);
-        this.isLoading = false;
-        this.isSuccess = true;
+    try {
+      const res = await this.authService.login(this.credentials);
+      // Les tokens sont déjà sauvegardés dans login()
+      this.isLoading = false;
+      this.isSuccess = true;
 
-        setTimeout(() => {
-          this.router.navigate(['/dashboard']);
-        }, 1500);
-      },
-      error: (err) => {
-        console.error('Erreur de connexion', err);
-        this.isLoading = false;
-        alert(err.error?.message || 'Email ou mot de passe incorrect');
-      }
-    });
+      setTimeout(() => {
+        this.router.navigate(['/dashboard']);
+      }, 1500);
+    } catch (err: any) {
+      console.error('Erreur de connexion', err);
+      this.isLoading = false;
+      const errorMessage = err?.error?.message || err?.message || 'Email ou mot de passe incorrect';
+      alert(errorMessage);
+    }
   }
 }
