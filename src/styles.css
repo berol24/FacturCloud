@@ -1,1 +1,191 @@
 /* You can add global styles to this file, and also import other style files */
+
+:root {
+	--bg: #000000;
+	--bg-secondary: #0a0a0a;
+	--card: #111111;
+	--card-hover: #1a1a1a;
+	--border: rgba(255, 255, 255, 0.1);
+	--border-light: rgba(255, 255, 255, 0.05);
+	--muted: #888888;
+	--muted-light: #666666;
+	--accent: #ffffff;
+	--accent-hover: #f0f0f0;
+	--paper: #ffffff;
+	--paper-text: #000000;
+	--danger: #ff4444;
+	--success: #44ff44;
+	--radius: 8px;
+	--radius-lg: 12px;
+	--shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+	--shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.9);
+	font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html, body {
+	height: 100%;
+	background: var(--bg);
+	color: var(--accent);
+	margin: 0;
+	padding: 0;
+	line-height: 1.6;
+}
+
+a {
+	color: var(--accent);
+	text-decoration: none;
+	transition: color 0.2s ease;
+}
+
+a:hover {
+	color: var(--accent-hover);
+}
+
+button {
+	background: var(--accent);
+	color: var(--paper-text);
+	border: 2px solid var(--accent);
+	padding: 12px 24px;
+	border-radius: var(--radius);
+	cursor: pointer;
+	font-weight: 500;
+	font-size: 14px;
+	transition: all 0.2s ease;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+
+button:hover:not(:disabled) {
+	background: var(--accent-hover);
+	border-color: var(--accent-hover);
+	transform: translateY(-1px);
+	box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+}
+
+button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+button.secondary {
+	background: transparent;
+	color: var(--accent);
+	border-color: var(--border);
+}
+
+button.secondary:hover:not(:disabled) {
+	background: var(--card-hover);
+	border-color: var(--accent);
+	color: var(--accent);
+}
+
+button.danger {
+	background: var(--danger);
+	border-color: var(--danger);
+	color: var(--accent);
+}
+
+button.danger:hover:not(:disabled) {
+	background: #ff6666;
+	border-color: #ff6666;
+}
+
+input, textarea, select {
+	background: var(--card);
+	border: 2px solid var(--border);
+	color: var(--accent);
+	padding: 12px 16px;
+	border-radius: var(--radius);
+	font-size: 14px;
+	font-family: inherit;
+	transition: all 0.2s ease;
+	width: 100%;
+}
+
+input:focus, textarea:focus, select:focus {
+	outline: none;
+	border-color: var(--accent);
+	background: var(--card-hover);
+}
+
+input::placeholder, textarea::placeholder {
+	color: var(--muted);
+}
+
+label {
+	display: block;
+	margin-bottom: 8px;
+	font-weight: 500;
+	font-size: 14px;
+	color: var(--accent);
+}
+
+.card {
+	background: var(--card);
+	padding: 24px;
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow);
+	border: 1px solid var(--border-light);
+}
+
+.paper {
+	background: var(--paper);
+	color: var(--paper-text);
+	padding: 24px;
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-lg);
+}
+
+.muted {
+	color: var(--muted);
+}
+
+/* Utilities */
+.row {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+}
+
+.col {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.text-center {
+	text-align: center;
+}
+
+.mt-1 { margin-top: 8px; }
+.mt-2 { margin-top: 16px; }
+.mt-3 { margin-top: 24px; }
+.mb-1 { margin-bottom: 8px; }
+.mb-2 { margin-bottom: 16px; }
+.mb-3 { margin-bottom: 24px; }
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+::-webkit-scrollbar-track {
+	background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--muted-light);
+	border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--muted);
+}
+

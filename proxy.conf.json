@@ -1,0 +1,21 @@
+{
+	"/factures": {
+		"target": "http://localhost:3000",
+		"secure": false,
+		"changeOrigin": true,
+		"logLevel": "info",
+		"ws": false
+	},
+	"/auth": {
+		"target": "http://localhost:3000",
+		"secure": false,
+		"changeOrigin": true,
+		"logLevel": "info"
+	},
+	"/comptes": {
+		"target": "http://localhost:3000",
+		"secure": false,
+		"changeOrigin": true,
+		"logLevel": "info"
+	}
+}

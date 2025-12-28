@@ -1,0 +1,1535 @@
+import { Component, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { InvoiceService } from './invoice.service';
+import { InvoicePreviewComponent } from './invoice-preview.component';
+import { SiretService } from './siret.service';
+
+@Component({
+  selector: 'invoice-detail',
+  standalone: true,
+  imports: [CommonModule, RouterModule, FormsModule, InvoicePreviewComponent],
+  template: `
+    <div class="detail-container">
+      <div *ngIf="isLoading()" class="loading-state">
+        <p>Chargement de la facture...</p>
+      </div>
+
+      <div *ngIf="!isLoading() && invoice" class="invoice-detail">
+        <div class="detail-header">
+          <div class="header-left">
+            <button class="btn-back" (click)="goBack()">← Retour</button>
+            <h1>Facture #{{ invoice.numero_facture || invoice.id }}</h1>
+            <div class="invoice-meta">
+              <span class="meta-badge" [class]="'type-' + (invoice.type || 'facture')">
+                {{ invoice.type || 'facture' }}
+              </span>
+              <span class="meta-date">{{ formatDate(invoice.date_emission || invoice.date) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-actions" style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
+          <button *ngIf="invoice?.etat === 'brouillon' && !editMode()" class="btn" (click)="startEdit()">Modifier</button>
+          <button *ngIf="editMode()" class="btn" (click)="saveEdit()">Enregistrer</button>
+          <button *ngIf="editMode()" class="btn-secondary" (click)="cancelEdit()">Annuler</button>
+          <button *ngIf="invoice?.etat !== 'publie' && !editMode()" class="btn-danger" (click)="onDelete()">Supprimer</button>
+          <button *ngIf="invoice?.etat !== 'finalise' && invoice?.etat !== 'publie'" class="btn" (click)="onFinalize()">Finaliser</button>
+          <button *ngIf="invoice?.etat === 'finalise'" class="btn" (click)="onPublish()">Publier</button>
+          <button *ngIf="invoice?.etat === 'publie'" class="btn" (click)="onDownloadPdf()">Télécharger PDF</button>
+          <div *ngIf="invoice?.etat === 'publie'" style="margin-left:8px;color:var(--muted)">Facture publiée — immuable</div>
+        </div>
+
+        <!-- Layout avec preview à côté en mode édition -->
+        <div *ngIf="!editMode()" class="detail-content">
+          <div class="detail-section">
+            <h3>Informations client</h3>
+            <div class="info-card">
+              <div class="info-row" *ngIf="invoice.client?.nom || invoice.client?.name">
+                <span class="label">Nom:</span>
+                <span class="value">{{ invoice.client?.nom || invoice.client?.name }}</span>
+              </div>
+              <div class="info-row" *ngIf="invoice.client?.email">
+                <span class="label">Email:</span>
+                <span class="value">{{ invoice.client.email }}</span>
+              </div>
+              <div class="info-row" *ngIf="invoice.clientId">
+                <span class="label">ID Client:</span>
+                <span class="value">#{{ invoice.clientId }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>Détails financiers</h3>
+            <div class="totals-card">
+              <div class="total-row">
+                <span class="label">Sous-total HT:</span>
+                <span class="value">{{ formatCurrency(invoice.total_ht || invoice.subtotal) }}</span>
+              </div>
+              <div class="total-row">
+                <span class="label">TVA:</span>
+                <span class="value">{{ formatCurrency(invoice.total_tva || invoice.tax) }}</span>
+              </div>
+              <div class="total-row final">
+                <span class="label">Total TTC:</span>
+                <span class="value">{{ formatCurrency(invoice.total_ttc || invoice.total) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section" *ngIf="invoice.moyen_paiement || invoice.payment">
+            <h3>Informations de paiement</h3>
+            <div class="info-card">
+              <div class="info-row">
+                <span class="label">Moyen de paiement:</span>
+                <span class="value">{{ invoice.moyen_paiement || invoice.payment }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>Lignes ({{ (invoice.factureArticles || invoice.products || []).length }} articles)</h3>
+            <div class="info-card">
+              <div *ngIf="(invoice.factureArticles || invoice.products || []).length === 0" class="info-row">
+                <span class="label" style="color: var(--muted); font-style: italic;">Aucune ligne de facture</span>
+              </div>
+              <div class="info-row" *ngFor="let a of invoice.factureArticles || invoice.products; trackBy: trackByFactureArticleId">
+                <span class="label">{{ a.description || a.nom || 'Ligne' }}</span>
+                <span class="value">{{ formatQty(a.quantite || a.qty) }} × {{ formatCurrency(a.prix_unitaire || a.unitPrice || a.prix || 0) }} (TVA: {{ a.tva || 20 }}%)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode édition avec preview à côté -->
+        <div *ngIf="editMode()" class="edit-content">
+          <div class="edit-form-section">
+            <!-- Informations Émetteur (Client) -->
+            <div class="detail-section" style="margin-bottom: 24px;">
+              <h3 style="color: #ffffff;">Émetteur (Votre entreprise)</h3>
+              <div class="info-card" style="padding: 20px; background: #1a1a1a; border: 2px solid #333333; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);">
+                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Nom / Raison sociale *</label>
+                    <input type="text" [(ngModel)]="editModel.client_nom" (ngModelChange)="onClientChange()" placeholder="Nom de l'entreprise" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">SIRET</label>
+                    <input type="text" [(ngModel)]="editModel.client_siret" (blur)="onClientSiretBlur()" (ngModelChange)="onClientSiretChange()" placeholder="12345678901234" maxlength="14" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <small style="color: #888; font-size: 12px; margin-top: 4px; display: block;">Saisissez le SIRET pour auto-remplir</small>
+                    <div *ngIf="clientSiretMessage" style="margin-top: 8px; padding: 8px 12px; border-radius: 4px; font-size: 12px;" [style.background-color]="clientSiretMessage.includes('✅') ? '#d4edda' : '#f8d7da'" [style.color]="clientSiretMessage.includes('✅') ? '#155724' : '#721c24'" [style.border]="clientSiretMessage.includes('✅') ? '1px solid #c3e6cb' : '1px solid #f5c6cb'">
+                      {{ clientSiretMessage }}
+                    </div>
+                  </div>
+                  <div class="form-field" style="grid-column: 1 / -1;">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Raison sociale</label>
+                    <input type="text" [(ngModel)]="editModel.client_raison_sociale" (ngModelChange)="onClientChange()" placeholder="Raison sociale" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field" style="grid-column: 1 / -1;">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Adresse ligne 1</label>
+                    <input type="text" [(ngModel)]="editModel.client_adresse_ligne1" (ngModelChange)="onClientChange()" placeholder="Numéro et nom de rue" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field" style="grid-column: 1 / -1;">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Adresse ligne 2 (optionnel)</label>
+                    <input type="text" [(ngModel)]="editModel.client_adresse_ligne2" (ngModelChange)="onClientChange()" placeholder="Complément d'adresse" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Code postal</label>
+                    <input type="text" [(ngModel)]="editModel.client_code_postal" (ngModelChange)="onClientChange()" placeholder="75001" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Ville</label>
+                    <input type="text" [(ngModel)]="editModel.client_ville" (ngModelChange)="onClientChange()" placeholder="Paris" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Pays</label>
+                    <input type="text" [(ngModel)]="editModel.client_pays" (ngModelChange)="onClientChange()" placeholder="France" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Email</label>
+                    <input type="email" [(ngModel)]="editModel.client_email" (ngModelChange)="onClientChange()" placeholder="contact@entreprise.fr" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Informations Destinataire (Compte) -->
+            <div class="detail-section" style="margin-bottom: 24px;">
+              <h3 style="color: #ffffff;">Destinataire (Client facturé)</h3>
+              <div class="info-card" style="padding: 20px; background: #1a1a1a; border: 2px solid #333333; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);">
+                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Destinataire / Nom *</label>
+                    <input type="text" [(ngModel)]="editModel.compte_destinataire" (ngModelChange)="onCompteChange()" placeholder="Nom du destinataire" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">SIRET</label>
+                    <input type="text" [(ngModel)]="editModel.compte_siret" (blur)="onCompteSiretBlur()" (ngModelChange)="onCompteSiretChange()" placeholder="12345678901234" maxlength="14" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <small style="color: #888; font-size: 12px; margin-top: 4px; display: block;">Saisissez le SIRET pour auto-remplir</small>
+                    <div *ngIf="compteSiretMessage" style="margin-top: 8px; padding: 8px 12px; border-radius: 4px; font-size: 12px;" [style.background-color]="compteSiretMessage.includes('✅') ? '#d4edda' : '#f8d7da'" [style.color]="compteSiretMessage.includes('✅') ? '#155724' : '#721c24'" [style.border]="compteSiretMessage.includes('✅') ? '1px solid #c3e6cb' : '1px solid #f5c6cb'">
+                      {{ compteSiretMessage }}
+                    </div>
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Raison sociale</label>
+                    <input type="text" [(ngModel)]="editModel.compte_raison_sociale" (ngModelChange)="onCompteChange()" placeholder="Raison sociale" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field" style="grid-column: 1 / -1;">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Adresse ligne 1</label>
+                    <input type="text" [(ngModel)]="editModel.compte_adresse_ligne1" (ngModelChange)="onCompteChange()" placeholder="Numéro et nom de rue" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field" style="grid-column: 1 / -1;">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Adresse ligne 2 (optionnel)</label>
+                    <input type="text" [(ngModel)]="editModel.compte_adresse_ligne2" (ngModelChange)="onCompteChange()" placeholder="Complément d'adresse" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Code postal</label>
+                    <input type="text" [(ngModel)]="editModel.compte_code_postal" (ngModelChange)="onCompteChange()" placeholder="75001" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Ville</label>
+                    <input type="text" [(ngModel)]="editModel.compte_ville" (ngModelChange)="onCompteChange()" placeholder="Paris" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                  <div class="form-field">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Pays</label>
+                    <input type="text" [(ngModel)]="editModel.compte_pays" (ngModelChange)="onCompteChange()" placeholder="France" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-section" style="margin-bottom: 24px;">
+              <h3 style="color: #ffffff;">Détails financiers</h3>
+              <div class="totals-card" style="padding: 20px; background: #1a1a1a; border: 2px solid #333333; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);">
+                <div class="total-row" style="padding: 14px 0; border-bottom: 1px solid #333333;">
+                  <span class="label" style="font-size: 16px; font-weight: 600; color: #cccccc;">Sous-total HT:</span>
+                  <span class="value" style="font-size: 17px; font-weight: 600; color: #ffffff;">{{ formatCurrency(editModel.total_ht || 0) }}</span>
+                </div>
+                <div class="total-row" style="padding: 14px 0; border-bottom: 1px solid #333333;">
+                  <span class="label" style="font-size: 16px; font-weight: 600; color: #cccccc;">TVA:</span>
+                  <span class="value" style="font-size: 17px; font-weight: 600; color: #ffffff;">{{ formatCurrency(editModel.total_tva || 0) }}</span>
+                </div>
+                <div class="total-row final" style="padding: 16px 0; border-top: 2px solid #ffffff; margin-top: 12px; padding-top: 18px;">
+                  <span class="label" style="font-size: 18px; font-weight: 700; color: #ffffff;">Total TTC:</span>
+                  <span class="value" style="font-size: 20px; font-weight: 700; color: #ffffff;">{{ formatCurrency(editModel.total_ttc || 0) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-section" style="margin-bottom: 20px;">
+              <h3 style="margin-bottom: 20px; font-size: 22px; font-weight: 700; color: #ffffff;">Lignes de facture</h3>
+              <div class="info-card" style="background: #1a1a1a; padding: 20px; border-radius: 8px; border: 2px solid #333333;">
+                <div class="line-item-header">
+                  <span class="col-desc">Description</span>
+                  <span class="col-qty">Qté</span>
+                  <span class="col-price">Prix Unit.</span>
+                  <span class="col-tva">TVA %</span>
+                  <span class="col-total">Total HT</span>
+                  <span class="col-actions"></span>
+                </div>
+                <div *ngFor="let p of editModel.products; let i = index; trackBy: trackByProductId" class="line-item-row">
+                  <input class="col-desc" [(ngModel)]="editModel.products[i].description" (ngModelChange)="onProductChange(i)" placeholder="Description de l'article" />
+                  <input class="col-qty" type="number" min="0" step="0.01" [(ngModel)]="editModel.products[i].quantite" (ngModelChange)="onProductChange(i)" placeholder="Qté" />
+                  <input class="col-price" type="number" step="0.01" min="0" [(ngModel)]="editModel.products[i].prix_unitaire" (ngModelChange)="onProductChange(i)" placeholder="0.00" />
+                  <input class="col-tva" type="number" min="0" max="100" [(ngModel)]="editModel.products[i].tva" (ngModelChange)="onProductChange(i)" placeholder="20" />
+                  <span class="col-total">{{ formatCurrency(calculateLineTotal(p)) }}</span>
+                  <button class="col-actions btn-secondary" (click)="removeLine(i)" title="Supprimer cette ligne">×</button>
+                </div>
+                <div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #333333;">
+                  <button class="btn btn-add-line" (click)="addLine()" style="width:100%; padding: 18px 24px; font-size: 17px; font-weight: 700; min-height: 56px; background: #ffffff; color: #1a1a1a; border: 2px solid #555555; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); transition: all 0.2s; cursor: pointer;">
+                    + Ajouter une ligne
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-section" *ngIf="invoice.moyen_paiement || invoice.payment" style="margin-bottom: 24px;">
+              <h3 style="color: #ffffff;">Informations de paiement</h3>
+              <div class="info-card" style="padding: 20px; background: #1a1a1a; border: 2px solid #333333; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);">
+                <div class="info-row">
+                  <span class="label" style="font-size: 16px; font-weight: 600; color: #cccccc;">Moyen de paiement:</span>
+                  <input class="value" style="flex: 1; max-width: 500px; padding: 16px 20px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 16px; font-weight: 500; min-height: 52px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); transition: all 0.2s;" [(ngModel)]="editModel.moyen_paiement" (ngModelChange)="onPaymentChange()" placeholder="Moyen de paiement" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-section">
+            <div class="preview-sticky">
+              <h3 class="preview-title">Aperçu en temps réel</h3>
+              <invoice-preview></invoice-preview>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!isLoading() && !invoice && errorMessage()" class="error-state">
+        <div class="error-icon">⚠️</div>
+        <h3>Erreur</h3>
+        <p class="error-text">{{ errorMessage() }}</p>
+        <button class="btn-secondary" (click)="goBack()">Retour à la liste</button>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .detail-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      min-height: 100vh;
+    }
+
+    .loading-state,
+    .error-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 24px;
+      text-align: center;
+    }
+
+    .error-icon {
+      font-size: 64px;
+      margin-bottom: 24px;
+    }
+
+    .error-state h3 {
+      margin: 0 0 16px 0;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .error-text {
+      color: var(--danger);
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+
+    .invoice-detail {
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .detail-header {
+      margin-bottom: 32px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .btn-back {
+      align-self: flex-start;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 0;
+      font-size: 14px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .btn-back:hover {
+      color: var(--accent);
+    }
+
+    .detail-header h1 {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .invoice-meta {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .meta-badge {
+      padding: 6px 12px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .meta-badge.type-facture {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .meta-badge.type-avoir {
+      background: rgba(68, 255, 68, 0.1);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+
+    .meta-date {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .detail-content {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* Layout pour mode édition avec preview */
+    .edit-content {
+      display: grid;
+      grid-template-columns: 1fr 480px;
+      gap: 24px;
+      padding: 20px 0;
+      align-items: start;
+      margin-top: 24px;
+    }
+
+    .edit-form-section {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      background: transparent;
+      padding: 0;
+    }
+
+    .preview-section {
+      position: sticky;
+      top: 20px;
+    }
+
+    .preview-sticky {
+      background: #ffffff;
+      border: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      background: linear-gradient(to bottom, #ffffff, #f8f9fa);
+    }
+
+    .preview-title {
+      margin: 0 0 28px 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      padding-bottom: 16px;
+      border-bottom: 3px solid var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Styles pour le tableau des lignes en mode édition */
+     .line-item-header,
+ .line-item-row {
+   display: grid;
+   grid-template-columns:
+     3fr   /* Description (réduite) */
+     2fr   /* Quantité (augmentée) */
+     2.5fr /* Prix (augmenté) */
+     1.8fr /* TVA (augmentée) */
+     2fr   /* Total */
+     0.8fr /* Actions */;
+   gap: 16px;
+ }
+
+    .line-item-header {
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 18px 20px;
+      border-bottom: 2px solid #555555;
+      margin-bottom: 16px;
+      background: #2a2a2a;
+      border-radius: 8px;
+      border: 2px solid #333333;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .line-item-row:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.15);
+}
+
+    .line-item-row {
+      padding: 20px;
+      background: #1a1a1a;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border: 2px solid #333333;
+      transition: all 0.2s ease;
+      min-height: 80px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .line-item-row:hover {
+      border-color: var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .line-item-row:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+
+    .line-item-row input {
+      width: 100%;
+      padding: 14px 18px;
+      border: 2px solid #444444;
+      border-radius: 6px;
+      background: #2a2a2a;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      min-width: 0;
+      line-height: 1.5;
+      min-height: 48px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .line-item-row input::placeholder {
+      color: #888888;
+      opacity: 0.8;
+      font-size: 15px;
+    }
+
+    .line-item-row input:focus {
+      outline: none;
+      border-color: #ffffff;
+      border-width: 2px;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.4);
+      background: #333333;
+      transform: translateY(-1px);
+    }
+    
+    .line-item-row input:hover {
+      border-color: #666666;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      background: #2f2f2f;
+    }
+
+    .line-item-row input[type="number"] {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-size: 17px;
+      font-weight: 600;
+      color: #ffffff;
+      padding-right: 18px;
+    }
+
+    .line-item-row .col-desc input {
+      min-width: 200px;
+      font-size: 15px;
+      font-weight: 500;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+      padding: 12px 16px;
+      min-height: 44px;
+    }
+
+    .line-item-row .col-qty input,
+    .line-item-row .col-price input,
+    .line-item-row .col-tva input {
+      font-size: 17px;
+      font-weight: 600;
+      min-width: 100px;
+      padding: 16px 20px;
+      min-height: 52px;
+    }
+
+    .line-item-row .col-qty input,
+    .line-item-row .col-price input,
+    .line-item-row .col-tva input {
+      font-size: 17px;
+      font-weight: 600;
+      min-width: 100px;
+    }
+
+    .line-item-row .col-total {
+      text-align: right;
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      padding: 16px 20px;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      background: #333333;
+      border-radius: 6px;
+      border: 2px solid #555555;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .line-item-row .col-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .line-item-row .btn-secondary {
+      padding: 14px 18px;
+      font-size: 18px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+      min-width: 48px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      background: #444444;
+      color: #ffffff;
+      border: 2px solid #666666;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .line-item-row .btn-secondary:hover {
+      background: #dc3545;
+      color: #ffffff;
+      border-color: #dc3545;
+      transform: scale(1.05);
+      box-shadow: 0 4px 8px rgba(220, 53, 69, 0.5);
+    }
+
+    @media (max-width: 900px) {
+  .line-item-header {
+    display: none;
+  }
+
+  .line-item-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .line-item-row input,
+  .line-item-row .col-total {
+    width: 100%;
+  }
+
+  .line-item-row .col-actions {
+    justify-content: flex-end;
+  }
+}
+
+
+    @media (max-width: 1200px) {
+      .edit-content {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-section {
+        position: relative;
+        top: 0;
+      }
+    }
+
+    .detail-section h3 {
+      margin: 0 0 20px 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      padding-bottom: 10px;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .edit-form-section .detail-section {
+      margin-bottom: 24px;
+    }
+
+    .edit-form-section .info-card,
+    .edit-form-section .totals-card {
+      padding: 20px;
+      margin-bottom: 0;
+      background: #1a1a1a;
+      border: 2px solid #333333;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Styles globaux pour tous les inputs en mode édition */
+    .edit-form-section input[type="text"],
+    .edit-form-section input[type="number"] {
+      transition: all 0.2s ease;
+    }
+
+    .edit-form-section input[type="text"]:focus,
+    .edit-form-section input[type="number"]:focus {
+      outline: none;
+      border-color: #ffffff !important;
+      border-width: 2px !important;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+      transform: translateY(-1px);
+    }
+
+    .edit-form-section input[type="text"]:hover,
+    .edit-form-section input[type="number"]:hover {
+      border-color: #666666 !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+      background: #2f2f2f !important;
+    }
+
+    .btn-add-line:hover {
+      background: #f0f0f0 !important;
+      border-color: #ffffff !important;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    .btn-add-line:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    .info-card,
+    .totals-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+
+    .info-card:hover,
+    .totals-card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .info-row,
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .info-row:last-child,
+    .total-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-row .label,
+    .total-row .label {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .info-row .value,
+    .total-row .value {
+      color: var(--accent);
+      font-weight: 500;
+      font-size: 14px;
+      text-align: right;
+    }
+
+    .total-row.final {
+      padding-top: 16px;
+      margin-top: 8px;
+      border-top: 2px solid var(--border);
+      border-bottom: none;
+    }
+
+    .total-row.final .label,
+    .total-row.final .value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 768px) {
+      .detail-container {
+        padding: 16px;
+      }
+
+      .detail-header h1 {
+        font-size: 24px;
+      }
+    }
+  `]
+})
+export class InvoiceDetailComponent implements OnInit {
+  invoice: any = null;
+  isLoading = signal(true);
+  errorMessage = signal('');
+  editMode = signal(false);
+  editModel: any = null;
+  clientSiretMessage = '';
+  compteSiretMessage = '';
+
+  constructor(
+    private route: ActivatedRoute,
+    private svc: InvoiceService,
+    private router: Router,
+    private siretService: SiretService,
+    private http: HttpClient
+  ) {}
+
+  async ngOnInit() {
+    const id = this.route.snapshot.paramMap.get('id');
+    console.log('[INIT] ✅ Initialisation du composant avec ID:', id);
+    if (!id) {
+      console.error('[INIT] ❌ ID de facture manquant');
+      this.errorMessage.set('ID de facture manquant');
+      this.isLoading.set(false);
+      return;
+    }
+    await this.loadInvoiceData(id);
+  }
+
+  async loadInvoiceData(id: string) {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    try {
+      console.log('[LOAD] 📥 Chargement de la facture depuis le serveur...');
+      this.invoice = await this.svc.findById(id);
+      console.log('[LOAD] ✅ Facture chargée:', {
+        id: this.invoice?.id,
+        numero: this.invoice?.numero_facture,
+        etat: this.invoice?.etat,
+        nbArticles: (this.invoice?.factureArticles || []).length
+      });
+      
+      // Normaliser noms de propriétés possibles pour les lignes d'articles
+      if (this.invoice) {
+        if (!this.invoice.factureArticles) {
+          // backend may return `articles` or `items` — normalize to `factureArticles`
+          this.invoice.factureArticles = this.invoice.articles || this.invoice.items || this.invoice.lines || [];
+          console.log('[LOAD] 🔄 Normalisation des articles depuis autres propriétés:', this.invoice.factureArticles.length, 'lignes');
+        }
+        
+        // Normaliser chaque ligne pour s'assurer que toutes les propriétés sont présentes
+        if (Array.isArray(this.invoice.factureArticles)) {
+          this.invoice.factureArticles = this.invoice.factureArticles.map((a: any) => ({
+            ...a,
+            id: a.id || a.factureArticleId || `fa-${Date.now()}-${Math.random()}`,
+            factureArticleId: a.id || a.factureArticleId,
+            description: a.description || a.nom || '',
+            quantite: Number(a.quantite || a.qty || 1),
+            prix_unitaire: Number(a.prix_unitaire || a.unitPrice || 0),
+            tva: Number(a.tva || 20),
+            articleId: (a as any).article?.id ? Number((a as any).article.id) : ((a as any).articleId ? Number((a as any).articleId) : undefined)
+          }));
+          console.log('[LOAD] ✅ Lignes normalisées:', this.invoice.factureArticles.map((a: any) => ({
+            id: a.id,
+            factureArticleId: a.factureArticleId,
+            description: a.description,
+            quantite: a.quantite,
+            prix_unitaire: a.prix_unitaire
+          })));
+        }
+        
+        // push invoice data into shared InvoiceService so other components (preview) show correct values
+        const svcProducts = (this.invoice.factureArticles || this.invoice.products || []).map((a: any, idx: number) => ({
+          id: String((a as any).article?.id || (a as any).id || `srv-${idx}`),
+          description: a.description || a.nom || '',
+          qty: Number(a.quantite || a.qty || 1),
+          unitPrice: Number(a.prix_unitaire || a.unitPrice || 0),
+          tva: Number(a.tva || 20)
+        }));
+        console.log('[LOAD] 📦 Produits normalisés pour le service:', svcProducts.length, 'produits');
+        this.svc.setProducts(svcProducts);
+        this.svc.setCustomer({
+          name: this.invoice.client?.nom || this.invoice.client?.name || '',
+          destinataire_facture: this.invoice.compte?.destinataire_facture || ''
+        });
+        this.svc.recalcTotals();
+        console.log('[LOAD] ✅ Service mis à jour avec les données de la facture');
+      }
+      if (!this.invoice) {
+        console.error('[LOAD] ❌ Aucune facture trouvée avec l\'ID', id);
+        this.errorMessage.set(`Aucune facture trouvée avec l'ID ${id}`);
+      }
+    } catch (e: any) {
+      console.error('[LOAD] ❌ Erreur lors du chargement:', e);
+      const errorMsg = e?.message || String(e);
+      this.errorMessage.set(errorMsg.includes('401') || errorMsg.includes('Unauthorized')
+        ? 'Vous devez être connecté pour voir les détails de la facture. Veuillez vous connecter.'
+        : `Impossible de charger la facture: ${errorMsg}`);
+    } finally {
+      this.isLoading.set(false);
+      console.log('[LOAD] ✅ Chargement terminé');
+    }
+  }
+
+  goBack() {
+    this.router.navigate(['/']);
+  }
+
+  async onFinalize() {
+    if (!this.invoice?.id) return;
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    try {
+      const updatedInvoice = await this.svc.finalizeInvoice(this.invoice.id);
+      this.invoice = updatedInvoice;
+    } catch (e: any) {
+      this.errorMessage.set(`Erreur lors de la finalisation: ${e.message}`);
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  async onPublish() {
+    if (!this.invoice?.id) return;
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    try {
+      const updatedInvoice = await this.svc.publishInvoice(this.invoice.id);
+      this.invoice = updatedInvoice;
+    } catch (e: any) {
+      this.errorMessage.set(`Erreur lors de la publication: ${e.message}`);
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  async onDownloadPdf() {
+    if (!this.invoice?.id) return;
+    try {
+      const blob = await this.svc.downloadPdf(this.invoice.id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `facture-${this.invoice.numero_facture || this.invoice.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      a.remove();
+    } catch (e: any) {
+      this.errorMessage.set(`Erreur lors du téléchargement du PDF: ${e.message}`);
+    }
+  }
+
+  startEdit() {
+    console.log('[EDIT] 🖊️ Début de l\'édition de la facture');
+    if (!this.invoice) {
+      console.error('[EDIT] ❌ Pas de facture à éditer');
+      return;
+    }
+    
+    console.log('[EDIT] 📋 Initialisation du modèle d\'édition avec', (this.invoice.factureArticles || []).length, 'lignes');
+    const client = this.invoice.client || {};
+    const compte = this.invoice.compte || {};
+    
+    this.editModel = {
+      // Client (Émetteur)
+      client_nom: client.nom || client.name || '',
+      client_siret: client.siret || '',
+      client_raison_sociale: client.raison_sociale || '',
+      client_adresse_ligne1: client.adresse_ligne1 || '',
+      client_adresse_ligne2: client.adresse_ligne2 || '',
+      client_code_postal: client.code_postal || '',
+      client_ville: client.ville || '',
+      client_pays: client.pays || 'France',
+      client_email: client.email || '',
+      // Compte (Destinataire)
+      compte_destinataire: compte.destinataire_facture || '',
+      compte_siret: compte.siret || '',
+      compte_raison_sociale: compte.raison_sociale || '',
+      compte_adresse_ligne1: compte.adresse_ligne1 || '',
+      compte_adresse_ligne2: compte.adresse_ligne2 || '',
+      compte_code_postal: compte.code_postal || '',
+      compte_ville: compte.ville || '',
+      compte_pays: compte.pays || 'France',
+      // Totaux et paiement
+      total_ht: parseFloat(this.invoice.total_ht) || this.invoice.subtotal || 0,
+      total_tva: parseFloat(this.invoice.total_tva) || this.invoice.tax || 0,
+      total_ttc: parseFloat(this.invoice.total_ttc) || this.invoice.total || 0,
+      moyen_paiement: this.invoice.moyen_paiement || this.invoice.payment || '',
+      // Ancien champ pour compatibilité
+      clientName: compte.destinataire_facture || client.nom || client.name || ''
+    };
+    
+    // prepare editable product lines - conserver articleId pour modification
+    const lines = (this.invoice.factureArticles && Array.isArray(this.invoice.factureArticles) && this.invoice.factureArticles.length)
+      ? this.invoice.factureArticles.map((a: any, idx: number) => ({
+          id: String((a as any).article?.id || (a as any).id || `srv-${idx}`),
+          factureArticleId: (a as any).id, // ID de la ligne facture_article
+          description: a.description || '',
+          quantite: parseFloat(a.quantite) || 1,
+          prix_unitaire: parseFloat(a.prix_unitaire) || parseFloat((a as any).unitPrice) || 0,
+          tva: parseFloat(a.tva) || 20,
+          articleId: (a as any).article?.id ? Number((a as any).article.id) : ((a as any).articleId ? Number((a as any).articleId) : undefined),
+        }))
+      : (this.invoice.products || []).map((p: any) => ({
+          description: p.description || '',
+          quantite: parseFloat(p.qty) || parseFloat(p.quantity) || 1,
+          prix_unitaire: parseFloat(p.unitPrice) || parseFloat(p.prix_unitaire) || 0,
+          tva: parseFloat((p as any).tva) || 20,
+          articleId: (p as any).articleId ? Number((p as any).articleId) : undefined,
+        }));
+    
+    this.editModel.products = lines;
+    console.log('[EDIT] ✅ Lignes préparées:', lines.map((l: any) => ({
+      factureArticleId: l.factureArticleId,
+      articleId: l.articleId,
+      description: l.description,
+      quantite: l.quantite,
+      prix: l.prix_unitaire
+    })));
+    
+    this.recalcEditTotals();
+    
+    // push editable lines into shared InvoiceService so preview and totals update live
+    const svcProducts = (this.editModel.products || []).map((p: any, idx: number) => ({
+      id: p.articleId ? String(p.articleId) : (p.id || `tmp-${idx}`),
+      description: p.description || '',
+      qty: Number(p.quantite || p.qty || 1),
+      unitPrice: Number(p.prix_unitaire || p.unitPrice || 0),
+      tva: Number(p.tva || 20)
+    }));
+    console.log('[EDIT] 📦 Mise à jour du service avec', svcProducts.length, 'produits pour le preview');
+    this.svc.setProducts(svcProducts);
+    
+    // set customer for preview
+    this.svc.setCustomer({
+      name: this.editModel.clientName || this.invoice.client?.nom || this.invoice.client?.name || '',
+      destinataire_facture: this.editModel.clientName || this.invoice.compte?.destinataire_facture || this.invoice.client?.nom || '',
+      raison_sociale: this.invoice.compte?.raison_sociale || '',
+      siret: this.invoice.compte?.siret || '',
+      adresse_ligne1: this.invoice.compte?.adresse_ligne1 || '',
+      code_postal: this.invoice.compte?.code_postal || '',
+      ville: this.invoice.compte?.ville || '',
+      clientId: this.invoice.clientId
+    });
+    
+    // Set payment method
+    this.svc.setPayment(this.editModel.moyen_paiement || '');
+    this.editMode.set(true);
+    console.log('[EDIT] ✅ Mode édition activé, preview initialisé');
+  }
+
+  cancelEdit() {
+    console.log('[CANCEL] ❌ Annulation de l\'édition');
+    this.editModel = null;
+    this.editMode.set(false);
+    // restore service preview to invoice original values
+    if (this.invoice) {
+      console.log('[CANCEL] 🔄 Restauration des valeurs originales de la facture');
+      const svcProducts = (this.invoice.factureArticles || this.invoice.products || []).map((a: any, idx: number) => ({
+        id: String((a as any).article?.id || (a as any).id || `srv-${idx}`),
+        description: a.description || a.nom || '',
+        qty: Number(a.quantite || a.qty || 1),
+        unitPrice: Number(a.prix_unitaire || a.unitPrice || 0),
+        tva: Number(a.tva || 20)
+      }));
+      console.log('[CANCEL] 📦 Restauration de', svcProducts.length, 'produits dans le service');
+      this.svc.setProducts(svcProducts);
+      this.svc.setCustomer({
+        name: this.invoice.client?.nom || this.invoice.client?.name || '',
+        destinataire_facture: this.invoice.compte?.destinataire_facture || '',
+      });
+      this.svc.recalcTotals();
+      console.log('[CANCEL] ✅ Annulation terminée, preview restauré');
+    }
+  }
+
+  calculateLineTotal(p: any): number {
+    const qty = Number(p.quantite || 0);
+    const price = Number(p.prix_unitaire || 0);
+    return qty * price;
+  }
+
+  onProductChange(index: number) {
+    if (!this.editModel || !this.editModel.products || !this.editModel.products[index]) {
+      console.warn('[CHANGE] ⚠️ Impossible de modifier le produit à l\'index', index);
+      return;
+    }
+    
+    // S'assurer que les valeurs sont des nombres
+    const p = this.editModel.products[index];
+    const oldValues = { quantite: p.quantite, prix_unitaire: p.prix_unitaire, tva: p.tva };
+    p.quantite = Number(p.quantite || 0);
+    p.prix_unitaire = Number(p.prix_unitaire || 0);
+    p.tva = Number(p.tva || 20);
+    
+    console.log('[CHANGE] 🔄 Modification du produit', index, ':', {
+      avant: oldValues,
+      apres: { quantite: p.quantite, prix_unitaire: p.prix_unitaire, tva: p.tva },
+      factureArticleId: p.factureArticleId,
+      articleId: p.articleId
+    });
+    
+    // Recalculer les totaux
+    this.recalcEditTotals();
+    // Mettre à jour le service pour le preview en temps réel
+    this.updateServiceForPreview();
+    console.log('[CHANGE] ✅ Produit mis à jour, preview synchronisé');
+  }
+
+  onClientChange() {
+    if (!this.editModel) return;
+    console.log('[CLIENT] 🔄 Modification des informations client (émetteur)');
+    this.updateServiceForPreview();
+  }
+
+  onCompteChange() {
+    if (!this.editModel) return;
+    console.log('[COMPTE] 🔄 Modification des informations destinataire');
+    this.updateServiceForPreview();
+  }
+
+  onClientSiretChange() {
+    if (!this.editModel) return;
+    this.editModel.client_siret = this.siretService.cleanSiret(this.editModel.client_siret || '');
+  }
+
+  async onClientSiretBlur() {
+    if (!this.editModel || !this.editModel.client_siret) {
+      this.clientSiretMessage = '';
+      return;
+    }
+    const cleanedSiret = this.siretService.cleanSiret(this.editModel.client_siret);
+    if (!this.siretService.isValidSiret(cleanedSiret)) {
+      this.clientSiretMessage = '⚠️ SIRET invalide (doit contenir 14 chiffres)';
+      return;
+    }
+    this.clientSiretMessage = '🔍 Recherche en cours...';
+    console.log('[SIRET] 🔍 Recherche des informations pour le SIRET client:', cleanedSiret);
+    try {
+      const data = await this.siretService.searchBySiret(cleanedSiret).toPromise();
+      if (data) {
+        console.log('[SIRET] ✅ Données trouvées pour le client:', data);
+        this.editModel.client_raison_sociale = data.raison_sociale || this.editModel.client_raison_sociale;
+        this.editModel.client_adresse_ligne1 = data.adresse_ligne1 || this.editModel.client_adresse_ligne1;
+        this.editModel.client_adresse_ligne2 = data.adresse_ligne2 || this.editModel.client_adresse_ligne2;
+        this.editModel.client_code_postal = data.code_postal || this.editModel.client_code_postal;
+        this.editModel.client_ville = data.ville || this.editModel.client_ville;
+        this.editModel.client_pays = data.pays || this.editModel.client_pays;
+        if (!this.editModel.client_nom) {
+          this.editModel.client_nom = data.raison_sociale;
+        }
+        this.clientSiretMessage = '✅ Informations auto-remplies depuis le SIRET';
+        this.onClientChange();
+      } else {
+        this.clientSiretMessage = '⚠️ Ce SIRET n\'existe pas dans notre base de données. Veuillez renseigner les informations manuellement.';
+      }
+    } catch (error) {
+      console.error('[SIRET] ❌ Erreur lors de la recherche client:', error);
+      this.clientSiretMessage = '⚠️ Erreur lors de la recherche. Veuillez renseigner les informations manuellement.';
+    }
+  }
+
+  onCompteSiretChange() {
+    if (!this.editModel) return;
+    this.editModel.compte_siret = this.siretService.cleanSiret(this.editModel.compte_siret || '');
+  }
+
+  async onCompteSiretBlur() {
+    if (!this.editModel || !this.editModel.compte_siret) {
+      this.compteSiretMessage = '';
+      return;
+    }
+    const cleanedSiret = this.siretService.cleanSiret(this.editModel.compte_siret);
+    if (!this.siretService.isValidSiret(cleanedSiret)) {
+      this.compteSiretMessage = '⚠️ SIRET invalide (doit contenir 14 chiffres)';
+      return;
+    }
+    this.compteSiretMessage = '🔍 Recherche en cours...';
+    console.log('[SIRET] 🔍 Recherche des informations pour le SIRET destinataire:', cleanedSiret);
+    try {
+      const data = await this.siretService.searchBySiret(cleanedSiret).toPromise();
+      if (data) {
+        console.log('[SIRET] ✅ Données trouvées pour le destinataire:', data);
+        this.editModel.compte_raison_sociale = data.raison_sociale || this.editModel.compte_raison_sociale;
+        this.editModel.compte_adresse_ligne1 = data.adresse_ligne1 || this.editModel.compte_adresse_ligne1;
+        this.editModel.compte_adresse_ligne2 = data.adresse_ligne2 || this.editModel.compte_adresse_ligne2;
+        this.editModel.compte_code_postal = data.code_postal || this.editModel.compte_code_postal;
+        this.editModel.compte_ville = data.ville || this.editModel.compte_ville;
+        this.editModel.compte_pays = data.pays || this.editModel.compte_pays;
+        if (!this.editModel.compte_destinataire) {
+          this.editModel.compte_destinataire = data.raison_sociale;
+        }
+        this.compteSiretMessage = '✅ Informations auto-remplies depuis le SIRET';
+        this.onCompteChange();
+      } else {
+        this.compteSiretMessage = '⚠️ Ce SIRET n\'existe pas dans notre base de données. Veuillez renseigner les informations manuellement.';
+      }
+    } catch (error) {
+      console.error('[SIRET] ❌ Erreur lors de la recherche destinataire:', error);
+      this.compteSiretMessage = '⚠️ Erreur lors de la recherche. Veuillez renseigner les informations manuellement.';
+    }
+  }
+
+  // Méthode de compatibilité
+  onCustomerChange() {
+    this.onCompteChange();
+  }
+
+  onPaymentChange() {
+    if (!this.editModel) {
+      console.warn('[PAYMENT] ⚠️ Impossible de modifier le paiement: pas de modèle');
+      return;
+    }
+    console.log('[PAYMENT] 🔄 Modification du moyen de paiement:', this.editModel.moyen_paiement);
+    // Mettre à jour le service pour le preview
+    this.svc.setPayment(this.editModel.moyen_paiement || '');
+    console.log('[PAYMENT] ✅ Moyen de paiement mis à jour dans le preview');
+  }
+
+  updateServiceForPreview() {
+    if (!this.editModel || !this.editModel.products) {
+      console.warn('[PREVIEW] ⚠️ Impossible de mettre à jour le preview: pas de modèle');
+      return;
+    }
+    
+    // Mettre à jour les produits dans le service pour le preview
+    const svcProducts = this.editModel.products.map((p: any, idx: number) => ({
+      id: p.articleId ? String(p.articleId) : (p.id || `tmp-${idx}`),
+      description: p.description || '',
+      qty: Number(p.quantite || p.qty || 1),
+      unitPrice: Number(p.prix_unitaire || p.unitPrice || 0),
+      tva: Number(p.tva || 20)
+    }));
+    
+    // Mettre à jour les informations client (émetteur) et compte (destinataire)
+    this.svc.setCustomer({
+      // Informations émetteur (client)
+      name: this.editModel.client_nom || '',
+      siret: this.editModel.client_siret || '',
+      raison_sociale: this.editModel.client_raison_sociale || '',
+      adresse_ligne1: this.editModel.client_adresse_ligne1 || '',
+      adresse_ligne2: this.editModel.client_adresse_ligne2 || '',
+      code_postal: this.editModel.client_code_postal || '',
+      ville: this.editModel.client_ville || '',
+      pays: this.editModel.client_pays || 'France',
+      email: this.editModel.client_email || '',
+      // Informations destinataire (compte)
+      destinataire_facture: this.editModel.compte_destinataire || '',
+      compte_siret: this.editModel.compte_siret || '',
+      compte_raison_sociale: this.editModel.compte_raison_sociale || '',
+      compte_adresse_ligne1: this.editModel.compte_adresse_ligne1 || '',
+      compte_adresse_ligne2: this.editModel.compte_adresse_ligne2 || '',
+      compte_code_postal: this.editModel.compte_code_postal || '',
+      compte_ville: this.editModel.compte_ville || '',
+      compte_pays: this.editModel.compte_pays || 'France',
+      clientId: this.invoice?.clientId
+    });
+    
+    console.log('[PREVIEW] 🔄 Mise à jour du preview avec', svcProducts.length, 'produits');
+    this.svc.setProducts(svcProducts);
+    this.svc.recalcTotals();
+    console.log('[PREVIEW] ✅ Preview mis à jour');
+  }
+
+  addLine() {
+    if (!this.editModel) {
+      console.warn('[ADD] ⚠️ Impossible d\'ajouter une ligne: pas de modèle d\'édition');
+      return;
+    }
+    
+    this.editModel.products = this.editModel.products || [];
+    const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const newLine = { 
+      id: tmpId, 
+      description: '', 
+      quantite: 1, 
+      prix_unitaire: 0, 
+      tva: 20, 
+      articleId: undefined 
+    };
+    
+    console.log('[ADD] ➕ Ajout d\'une nouvelle ligne:', newLine);
+    
+    // Créer une nouvelle référence pour forcer la détection de changement
+    this.editModel.products = [...this.editModel.products, newLine];
+    console.log('[ADD] ✅ Nombre total de lignes:', this.editModel.products.length);
+    
+    this.recalcEditTotals();
+    // Mettre à jour le service pour le preview
+    this.updateServiceForPreview();
+  }
+
+  removeLine(index: number) {
+    if (!this.editModel || !Array.isArray(this.editModel.products)) {
+      console.warn('[REMOVE] ⚠️ Impossible de supprimer la ligne', index);
+      return;
+    }
+    
+    const lineToRemove = this.editModel.products[index];
+    console.log('[REMOVE] ➖ Suppression de la ligne', index, ':', {
+      factureArticleId: lineToRemove?.factureArticleId,
+      articleId: lineToRemove?.articleId,
+      description: lineToRemove?.description
+    });
+    
+    // Créer une nouvelle référence pour forcer la détection de changement
+    this.editModel.products = this.editModel.products.filter((_: any, i: number) => i !== index);
+    console.log('[REMOVE] ✅ Nombre de lignes restantes:', this.editModel.products.length);
+    
+    this.recalcEditTotals();
+    // Mettre à jour le service pour le preview
+    this.updateServiceForPreview();
+  }
+
+  recalcEditTotals() {
+    if (!this.editModel || !Array.isArray(this.editModel.products)) {
+      console.warn('[CALC] ⚠️ Impossible de recalculer: pas de modèle ou produits invalides');
+      return;
+    }
+    
+    console.log('[CALC] 🧮 Recalcul des totaux avec', this.editModel.products.length, 'produits');
+    
+    // Calculer subtotal (HT) et TVA par ligne puis totaux
+    const subtotal = this.editModel.products.reduce((s: number, p: any) => {
+      const qty = Number(p.quantite ?? p.qty ?? 0);
+      const unit = Number(p.prix_unitaire ?? p.unitPrice ?? 0);
+      return s + (isFinite(qty) ? qty : 0) * (isFinite(unit) ? unit : 0);
+    }, 0);
+    const total_tva = this.editModel.products.reduce((s: number, p: any) => {
+      const qty = Number(p.quantite ?? p.qty ?? 0);
+      const unit = Number(p.prix_unitaire ?? p.unitPrice ?? 0);
+      const tva = Number(p.tva ?? 20);
+      const lineBase = (isFinite(qty) ? qty : 0) * (isFinite(unit) ? unit : 0);
+      return s + lineBase * ((isFinite(tva) ? tva : 20) / 100);
+    }, 0);
+    const total = parseFloat((subtotal + total_tva).toFixed(2));
+    
+    const oldTotals = {
+      ht: this.editModel.total_ht,
+      tva: this.editModel.total_tva,
+      ttc: this.editModel.total_ttc
+    };
+    
+    // Créer un nouvel objet pour forcer la détection de changement
+    this.editModel = {
+      ...this.editModel,
+      total_ht: parseFloat(subtotal.toFixed(2)),
+      total_tva: parseFloat(total_tva.toFixed(2)),
+      total_ttc: total
+    };
+    
+    console.log('[CALC] ✅ Totaux recalculés:', {
+      avant: oldTotals,
+      apres: {
+        ht: this.editModel.total_ht,
+        tva: this.editModel.total_tva,
+        ttc: this.editModel.total_ttc
+      }
+    });
+    
+    // Mettre à jour aussi l'objet invoice pour l'affichage immédiat
+    if (this.invoice) {
+      this.invoice.total_ht = this.editModel.total_ht;
+      this.invoice.total_tva = this.editModel.total_tva;
+      this.invoice.total_ttc = this.editModel.total_ttc;
+    }
+    // Mettre à jour le service pour le preview en temps réel
+    this.updateServiceForPreview();
+  }
+
+  buildSvcProducts(products?: any[]) {
+    const src = Array.isArray(products) ? products : (this.editModel?.products || this.invoice?.factureArticles || this.invoice?.products || []);
+    if (!Array.isArray(src)) return [];
+    return src.map((p: any, idx: number) => {
+      const qty = Number(p.quantite ?? p.qty ?? 1);
+      const unitPrice = Number(p.prix_unitaire ?? p.unitPrice ?? 0);
+      const tva = Number(p.tva ?? 20);
+      const id = p.articleId ? String(p.articleId) : (p.id || `tmp-${idx}`);
+      return {
+        id,
+        description: p.description || p.nom || '',
+        qty: isFinite(qty) ? qty : 1,
+        unitPrice: isFinite(unitPrice) ? unitPrice : 0,
+        tva: isFinite(tva) ? tva : 20
+      };
+    });
+  }
+
+  async saveEdit() {
+    if (!this.invoice?.id) {
+      console.error('[SAVE] ❌ Pas de facture à sauvegarder');
+      return;
+    }
+    
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    
+    // Recalculer les totaux avant de sauvegarder
+    this.recalcEditTotals();
+    
+    console.log('[SAVE] 💾 Début de la sauvegarde');
+    console.log('[SAVE] 📋 Modèle d\'édition:', {
+      nbProduits: (this.editModel.products || []).length,
+      total_ht: this.editModel.total_ht,
+      total_tva: this.editModel.total_tva,
+      total_ttc: this.editModel.total_ttc
+    });
+    
+    // Préparer le DTO pour le backend
+    const dto: any = {
+      total_ht: Number(this.editModel.total_ht || 0),
+      total_tva: Number(this.editModel.total_tva || 0),
+      total_ttc: Number(this.editModel.total_ttc || 0),
+      date_emission: this.invoice.date_emission || new Date().toISOString(),
+      moyen_paiement: this.editModel.moyen_paiement || '',
+      // Informations client (émetteur)
+      client: {
+        nom: this.editModel.client_nom || '',
+        siret: this.editModel.client_siret || '',
+        raison_sociale: this.editModel.client_raison_sociale || '',
+        adresse_ligne1: this.editModel.client_adresse_ligne1 || '',
+        adresse_ligne2: this.editModel.client_adresse_ligne2 || '',
+        code_postal: this.editModel.client_code_postal || '',
+        ville: this.editModel.client_ville || '',
+        pays: this.editModel.client_pays || 'France',
+        email: this.editModel.client_email || ''
+      },
+      // Informations compte (destinataire)
+      compte: {
+        destinataire_facture: this.editModel.compte_destinataire || '',
+        siret: this.editModel.compte_siret || '',
+        raison_sociale: this.editModel.compte_raison_sociale || '',
+        adresse_ligne1: this.editModel.compte_adresse_ligne1 || '',
+        adresse_ligne2: this.editModel.compte_adresse_ligne2 || '',
+        code_postal: this.editModel.compte_code_postal || '',
+        ville: this.editModel.compte_ville || '',
+        pays: this.editModel.compte_pays || 'France'
+      },
+      // Compatibilité avec l'ancien format
+      clientName: this.editModel.compte_destinataire || this.editModel.clientName || ''
+    };
+    
+    // Préparer les articles avec factureArticleId et articleId
+    if (this.editModel.products && Array.isArray(this.editModel.products)) {
+      dto.articles = this.editModel.products.map((p: any) => {
+        const qty = Number(p.quantite) || 1;
+        const price = Number(p.prix_unitaire) || 0;
+        const tva = Number(p.tva) || 20;
+        
+        return {
+          description: p.description || '',
+          quantite: qty,
+          prix_unitaire: price,
+          tva: tva,
+          total_ligne_ht: qty * price,
+          total_ligne_ttc: qty * price * (1 + tva / 100),
+          // IMPORTANT: Envoyer factureArticleId pour mettre à jour les lignes existantes
+          factureArticleId: p.factureArticleId ? Number(p.factureArticleId) : undefined,
+          // IMPORTANT: Envoyer articleId pour lier aux articles existants
+          articleId: p.articleId ? Number(p.articleId) : undefined
+        };
+      });
+      
+      console.log('[SAVE] 📦 Articles à envoyer:', dto.articles.map((a: any) => ({
+        description: a.description,
+        factureArticleId: a.factureArticleId,
+        articleId: a.articleId,
+        quantite: a.quantite
+      })));
+    }
+    
+    // Mettre à jour le client/compte si nécessaire
+    if (this.editModel.clientName) {
+      dto.clientName = this.editModel.clientName;
+      dto.compte = { destinataire_facture: this.editModel.clientName };
+    }
+    
+    console.log('[SAVE] 📤 Envoi au backend:', JSON.stringify(dto, null, 2));
+    
+    try {
+      // Envoyer la mise à jour au backend
+      const result = await this.svc.updateInvoice(this.invoice.id, dto);
+      console.log('[SAVE] ✅ Réponse du backend reçue');
+      console.log('[SAVE] 📊 Données retournées:', {
+        id: result?.id,
+        nbArticles: (result?.factureArticles || []).length
+      });
+      
+      // Attendre un peu pour s'assurer que la DB est à jour
+      await new Promise(resolve => setTimeout(resolve, 150));
+      
+      // Recharger COMPLÈTEMENT la facture depuis le serveur
+      console.log('[SAVE] 🔄 Rechargement complet depuis le serveur...');
+      await this.loadInvoiceData(String(this.invoice.id));
+      
+      // Désactiver le mode édition
+      this.editMode.set(false);
+      this.editModel = null;
+      
+      console.log('[SAVE] 🎉 Sauvegarde terminée avec succès!');
+      console.log('[SAVE] ✅ Facture affichée avec', (this.invoice?.factureArticles || []).length, 'lignes');
+      
+    } catch (e: any) {
+      console.error('[SAVE] ❌ Erreur lors de la sauvegarde:', e);
+      this.errorMessage.set(`Erreur lors de la sauvegarde: ${e.message || e}`);
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  async onDelete() {
+    if (!this.invoice?.id) return;
+    if (!confirm('Confirmez la suppression de cette facture ? Cette action est irréversible.')) return;
+    this.isLoading.set(true);
+    try {
+      await this.svc.deleteInvoice(this.invoice.id);
+      this.router.navigate(['/']);
+    } catch (e: any) {
+      this.errorMessage.set(`Erreur lors de la suppression: ${e.message || e}`);
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  formatDate(date: string | Date): string {
+    if (!date) return 'N/A';
+    const d = new Date(date);
+    return d.toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    });
+  }
+
+  formatCurrency(amount: number): string {
+    if (!amount && amount !== 0) return 'N/A';
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount);
+  }
+
+  formatQty(amount: any): string {
+    if (amount === null || amount === undefined || amount === '') return '0';
+    // Convertir en nombre, gérer les strings avec des zéros en trop
+    const n = parseFloat(String(amount));
+    if (!isFinite(n)) return '0';
+    // Retourner un entier si pas de décimales, sinon max 2 décimales
+    return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+  }
+
+  trackByProductId(index: number, item: any): any {
+    return item.id || item.factureArticleId || index;
+  }
+
+  trackByFactureArticleId(index: number, item: any): any {
+    // Utiliser l'ID de la ligne factureArticle pour un suivi fiable
+    return item.id || item.factureArticleId || `fa-${index}`;
+  }
+}
