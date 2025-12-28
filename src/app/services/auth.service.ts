@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 
 export interface LoginDto {
   email: string;
@@ -16,12 +16,28 @@ export interface LoginResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'http://localhost:3000/auth'; // adapter si nécessaire
+  private apiUrl = '/auth'; // Utiliser le proxy
 
   constructor(private http: HttpClient) {}
 
-  login(credentials: LoginDto): Observable<LoginResponse> {
+  // Méthode Observable (pour compatibilité)
+  loginObservable(credentials: LoginDto): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials);
+  }
+
+  // Méthode async/await (pour login.component.ts)
+  async login(credentials: LoginDto): Promise<LoginResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials)
+      );
+      this.saveTokens(response);
+      return response;
+    } catch (error: any) {
+      console.error('Login error:', error);
+      const errorMessage = error?.error?.message || error?.message || 'Erreur lors de la connexion';
+      throw new Error(errorMessage);
+    }
   }
 
   saveTokens(tokens: LoginResponse) {
@@ -79,5 +95,58 @@ export class AuthService {
   logout() {
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
+  }
+
+  /**
+   * Decode JWT token to get user information
+   */
+  getUserInfo(): any {
+    const token = this.getToken();
+    if (!token) return null;
+
+    try {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split('')
+          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join('')
+      );
+      return JSON.parse(jsonPayload);
+    } catch (error) {
+      console.error('Failed to decode JWT token:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Get the first available clientId for the current user
+   */
+  getFirstClientId(): number | null {
+    const userInfo = this.getUserInfo();
+    if (!userInfo) return null;
+
+    if (userInfo.isSaasAdmin) return null;
+
+    const clients = userInfo.clients || [];
+    if (clients.length > 0 && clients[0].clientId) {
+      return clients[0].clientId;
+    }
+
+    return null;
+  }
+
+  /**
+   * Check if user has access to a specific clientId
+   */
+  hasAccessToClient(clientId: number): boolean {
+    const userInfo = this.getUserInfo();
+    if (!userInfo) return false;
+
+    if (userInfo.isSaasAdmin) return true;
+
+    const clients = userInfo.clients || [];
+    return clients.some((c: any) => c.clientId === clientId);
   }
 }

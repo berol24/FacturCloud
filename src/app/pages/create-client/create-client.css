@@ -611,10 +611,16 @@ header {
   }
 
   .button-group {
-    flex-direction: column;
+    flex-direction: column-reverse;
   }
 
   .btn-secondary {
+    width: 100%;
+    flex: none;
+  }
+
+  .btn-submit {
+    flex: none;
     width: 100%;
   }
 }
