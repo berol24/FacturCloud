@@ -103,7 +103,7 @@ export class InvoiceService {
     return headers;
   }
 
-  async sendInvoice(baseUrl = '/factures') {
+  async sendInvoice(baseUrl = '/invoices') {
     const API_BASE = this.getApiBase();
     const url = API_BASE && typeof baseUrl === 'string' && baseUrl.startsWith('/') ? API_BASE + baseUrl : baseUrl;
     const inv = this._invoice();
@@ -118,8 +118,21 @@ export class InvoiceService {
       }
     }
 
+    // Générer un numéro de facture unique si non fourni
+    const numeroFacture = `FACT-${Date.now()}`;
+    const dateEmission = new Date().toISOString();
+    
     const dto: any = {
-      clientId: clientId,
+      // Champs requis par le DTO
+      numero_facture: numeroFacture,
+      type: 'facture',
+      date_emission: dateEmission,
+      total_ht: Number(inv.subtotal) || 0,
+      total_tva: Number(inv.tax) || 0,
+      total_ttc: Number(inv.total) || 0,
+      devise: 'EUR',
+      clientId: clientId || 1, // Fallback à 1 si non défini
+      // Articles
       articles: inv.products.map((p: Product) => ({
         description: p.description || '',
         quantite: String(p.qty || 1),
@@ -127,12 +140,17 @@ export class InvoiceService {
         tva: String(p.tva || 20),
         total_ligne_ht: String((p.qty || 0) * (p.unitPrice || 0)),
         total_ligne_ttc: String((p.qty || 0) * (p.unitPrice || 0) * (1 + (p.tva || 20) / 100))
-      })),
-      total_ht: String(inv.subtotal),
-      total_tva: String(inv.tax),
-      total_ttc: String(inv.total),
-      moyen_paiement: inv.payment || '',
-      client: customer.siret || customer.raison_sociale ? {
+      }))
+    };
+
+    // Champs optionnels - ne pas envoyer si vide
+    if (inv.payment && inv.payment.trim() !== '') {
+      dto.moyen_paiement = inv.payment;
+    }
+
+    // Informations client (émetteur) - seulement si des données existent
+    if (customer.siret || customer.raison_sociale || customer.name) {
+      dto.client = {
         nom: customer.name || '',
         siret: customer.siret || '',
         raison_sociale: customer.raison_sociale || '',
@@ -142,8 +160,12 @@ export class InvoiceService {
         ville: customer.ville || '',
         pays: customer.pays || 'France',
         email: customer.email || ''
-      } : undefined,
-      compte: customer.destinataire_facture || customer.compte_siret ? {
+      };
+    }
+
+    // Informations compte (destinataire) - seulement si des données existent
+    if (customer.destinataire_facture || customer.compte_siret) {
+      dto.compte = {
         destinataire_facture: customer.destinataire_facture || '',
         siret: customer.compte_siret || '',
         raison_sociale: customer.compte_raison_sociale || '',
@@ -152,28 +174,38 @@ export class InvoiceService {
         code_postal: customer.compte_code_postal || '',
         ville: customer.compte_ville || '',
         pays: customer.compte_pays || 'France'
-      } : undefined
-    };
+      };
+    }
 
     if (customer.compteId) {
       dto.compteId = Number(customer.compteId);
     }
+    
+    console.log('[InvoiceService] 📤 DTO à envoyer:', JSON.stringify(dto, null, 2));
 
     try {
+      console.log('[InvoiceService] 📤 Envoi DTO complet:', JSON.stringify(dto, null, 2));
       const response = await firstValueFrom(
         this.http.post<any>(url, dto, { headers: this.getHeaders() })
       );
-      console.log('[InvoiceService] Ô£à Facture cr├®├®e:', response);
+      console.log('[InvoiceService] ✅ Facture créée:', response);
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ÔØî Erreur lors de la cr├®ation:', error);
+      console.error('[InvoiceService] ❌ Erreur lors de la création:', error);
+      if (error.error) {
+        console.error('[InvoiceService] Détails erreur backend:', {
+          status: error.status,
+          message: error.error.message || error.error,
+          errors: error.error.errors || 'Aucun détail'
+        });
+      }
       throw error;
     }
   }
 
   async findAll(): Promise<any[]> {
     const API_BASE = this.getApiBase();
-    const url = `${API_BASE}/factures`;
+    const url = `${API_BASE}/invoices`;
     try {
       const response = await firstValueFrom(
         this.http.get<any[]>(url, { headers: this.getHeaders() })
@@ -187,7 +219,7 @@ export class InvoiceService {
 
   async findById(id: string): Promise<any> {
     const API_BASE = this.getApiBase();
-    const url = `${API_BASE}/factures/${id}`;
+    const url = `${API_BASE}/invoices/${id}`;
     try {
       const response = await firstValueFrom(
         this.http.get<any>(url, { headers: this.getHeaders() })
@@ -201,7 +233,7 @@ export class InvoiceService {
 
   async updateInvoice(id: string, patch: any): Promise<any> {
     const API_BASE = this.getApiBase();
-    const url = `${API_BASE}/factures/${id}`;
+    const url = `${API_BASE}/invoices/${id}`;
     try {
       const response = await firstValueFrom(
         this.http.patch<any>(url, patch, { headers: this.getHeaders() })
@@ -230,7 +262,7 @@ export class InvoiceService {
 
   async finalizeInvoice(id: string): Promise<any> {
     const API_BASE = this.getApiBase();
-    const url = `${API_BASE}/factures/${id}/finalize`;
+    const url = `${API_BASE}/invoices/${id}/finalize`;
     try {
       const response = await firstValueFrom(
         this.http.post<any>(url, {}, { headers: this.getHeaders() })
@@ -245,7 +277,7 @@ export class InvoiceService {
 
   async publishInvoice(id: string): Promise<any> {
     const API_BASE = this.getApiBase();
-    const url = `${API_BASE}/factures/${id}/publish`;
+    const url = `${API_BASE}/invoices/${id}/publish`;
     try {
       const response = await firstValueFrom(
         this.http.post<any>(url, {}, { headers: this.getHeaders() })
@@ -260,7 +292,7 @@ export class InvoiceService {
 
   async downloadPdf(id: string): Promise<Blob> {
     const API_BASE = this.getApiBase();
-    const url = `${API_BASE}/factures/${id}/pdf`;
+    const url = `${API_BASE}/invoices/${id}/pdf`;
     try {
       const response = await firstValueFrom(
         this.http.get(url, { headers: this.getHeaders(), responseType: 'blob' })
@@ -274,7 +306,7 @@ export class InvoiceService {
 
   async deleteInvoice(id: string): Promise<any> {
     const API_BASE = this.getApiBase();
-    const url = `${API_BASE}/factures/${id}`;
+    const url = `${API_BASE}/invoices/${id}`;
     try {
       const response = await firstValueFrom(
         this.http.delete<any>(url, { headers: this.getHeaders() })

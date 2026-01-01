@@ -30,10 +30,10 @@ import { InvoiceService } from './invoice.service';
           <div class="party-emetteur">
             <h3 class="section-title">Émetteur</h3>
             <div class="party-info">
-              <div class="party-name">{{ svc.invoice().customer.name || svc.invoice().customer.raison_sociale || 'Nom de l\'entreprise' }}</div>
+              <div class="party-name">{{ getDisplayName() }}</div>
               <div class="party-details" *ngIf="svc.invoice().customer.raison_sociale || svc.invoice().customer.siret || svc.invoice().customer.adresse_ligne1">
-                <div *ngIf="svc.invoice().customer.raison_sociale"><strong>Raison sociale:</strong> {{ svc.invoice().customer.raison_sociale }}</div>
                 <div *ngIf="svc.invoice().customer.siret"><strong>SIRET:</strong> {{ svc.invoice().customer.siret }}</div>
+                <div *ngIf="svc.invoice().customer.raison_sociale"><strong>Raison sociale:</strong> {{ svc.invoice().customer.raison_sociale }}</div>
                 <div *ngIf="svc.invoice().customer.adresse_ligne1">{{ svc.invoice().customer.adresse_ligne1 }}</div>
                 <div *ngIf="svc.invoice().customer.adresse_ligne2">{{ svc.invoice().customer.adresse_ligne2 }}</div>
                 <div *ngIf="svc.invoice().customer.code_postal || svc.invoice().customer.ville">
@@ -122,34 +122,60 @@ import { InvoiceService } from './invoice.service';
   styles: [`
     .preview-container {
       width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding-right: 4px;
+      box-sizing: border-box;
+    }
+
+    .preview-container::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .preview-container::-webkit-scrollbar-track {
+      background: #1a1a1a;
+      border-radius: 4px;
+    }
+
+    .preview-container::-webkit-scrollbar-thumb {
+      background: #ffffff;
+      border-radius: 4px;
+    }
+
+    .preview-container::-webkit-scrollbar-thumb:hover {
+      background: #cccccc;
     }
 
     .preview-paper {
       width: 100%;
+      max-width: 100%;
       background: var(--paper);
       color: var(--paper-text);
-      padding: 40px;
+      padding: 24px;
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-lg);
-      min-height: 600px;
+      min-height: 500px;
       display: flex;
       flex-direction: column;
-      gap: 32px;
+      gap: 24px;
+      box-sizing: border-box;
     }
 
     .invoice-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      padding-bottom: 24px;
-      border-bottom: 3px solid #000;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #000;
+      gap: 16px;
     }
 
     .invoice-title {
-      margin: 0 0 16px 0;
-      font-size: 32px;
+      margin: 0 0 12px 0;
+      font-size: 24px;
       font-weight: 900;
-      letter-spacing: 2px;
+      letter-spacing: 1px;
       text-transform: uppercase;
     }
 
@@ -185,8 +211,8 @@ import { InvoiceService } from './invoice.service';
     .parties-section {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 32px;
-      margin-bottom: 32px;
+      gap: 20px;
+      margin-bottom: 24px;
     }
 
     .party-emetteur,
@@ -266,6 +292,8 @@ import { InvoiceService } from './invoice.service';
     .products-table {
       width: 100%;
       border-collapse: collapse;
+      table-layout: auto;
+      min-width: 100%;
     }
 
     .products-table thead {
@@ -273,14 +301,15 @@ import { InvoiceService } from './invoice.service';
     }
 
     .products-table th {
-      padding: 12px 16px;
+      padding: 8px 6px;
       text-align: left;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: #666;
       border-bottom: 2px solid #000;
+      white-space: nowrap;
     }
 
     .products-table th.text-right,
@@ -292,22 +321,44 @@ import { InvoiceService } from './invoice.service';
     }
 
     .products-table td {
-      padding: 10px 12px;
+      padding: 8px 6px;
       border-bottom: 1px solid #e0e0e0;
-      font-size: 12px;
+      font-size: 11px;
       color: #000;
+      word-wrap: break-word;
     }
 
     .products-table .col-desc {
       font-weight: 500;
+      min-width: 120px;
+      max-width: 200px;
     }
 
-    .products-table .col-qty,
-    .products-table .col-price,
-    .products-table .col-tva,
+    .products-table .col-qty {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      width: 50px;
+    }
+
+    .products-table .col-price {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      width: 80px;
+    }
+
+    .products-table .col-tva {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      width: 50px;
+      color: #666;
+      font-size: 10px;
+    }
+
     .products-table .col-total {
       text-align: right;
       font-variant-numeric: tabular-nums;
+      width: 80px;
+      font-weight: 600;
     }
 
     .products-table .col-tva {
@@ -332,10 +383,12 @@ import { InvoiceService } from './invoice.service';
     }
 
     .totals-container {
-      width: 300px;
+      width: 100%;
+      max-width: 280px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      margin-left: auto;
     }
 
     .total-row {
@@ -386,18 +439,37 @@ import { InvoiceService } from './invoice.service';
 
     @media (max-width: 768px) {
       .preview-paper {
-        padding: 24px;
+        padding: 16px;
       }
 
       .invoice-header {
         flex-direction: column;
-        gap: 16px;
+        gap: 12px;
       }
+      
+      .invoice-title {
+        font-size: 20px;
+      }
+      
       .parties-section {
         grid-template-columns: 1fr;
+        gap: 16px;
       }
+      
       .totals-container {
         width: 100%;
+        max-width: 100%;
+      }
+      
+      .products-table th,
+      .products-table td {
+        padding: 6px 4px;
+        font-size: 10px;
+      }
+      
+      .products-table .col-desc {
+        min-width: 100px;
+        max-width: 150px;
       }
     }
   `]
@@ -412,5 +484,10 @@ export class InvoicePreviewComponent implements OnInit {
     const timestamp = Date.now();
     this.invoiceNumber = timestamp.toString().slice(-6);
     this.invoiceDate = new Date();
+  }
+
+  getDisplayName(): string {
+    const customer = this.svc.invoice().customer;
+    return customer.name || customer.raison_sociale || 'Nom de l\'entreprise';
   }
 }

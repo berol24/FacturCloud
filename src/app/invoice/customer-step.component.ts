@@ -1,8 +1,11 @@
-import { Component, EventEmitter, Output, OnInit } from '@angular/core';
+import { Component, EventEmitter, Output, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { InvoiceService } from './invoice.service';
 import { SiretService } from './siret.service';
+import { HttpClient } from '@angular/common/http';
+import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
+import { Subject, of, forkJoin } from 'rxjs';
 
 @Component({
   selector: 'customer-step',
@@ -21,6 +24,37 @@ import { SiretService } from './siret.service';
           <h3>Émetteur (Votre entreprise)</h3>
         </div>
 
+        <!-- SIRET en premier avec autocomplétion -->
+        <div class="form-group autocomplete-wrapper">
+          <label for="client_siret">SIRET Émetteur</label>
+          <div class="autocomplete-container">
+            <input
+              id="client_siret"
+              formControlName="client_siret"
+              (input)="onClientSiretInput()"
+              (focus)="onClientSiretFocus()"
+              (blur)="onClientSiretBlur()"
+              placeholder="Rechercher par SIRET ou raison sociale..."
+              maxlength="14"
+              autocomplete="off"
+            />
+            <div class="autocomplete-dropdown" *ngIf="clientSuggestions.length > 0 && showClientSuggestions">
+              <div
+                *ngFor="let suggestion of clientSuggestions"
+                class="autocomplete-item"
+                (mousedown)="selectClientSuggestion(suggestion)"
+              >
+                <div class="suggestion-name">{{ suggestion.nom || suggestion.raison_sociale || suggestion.destinataire_facture }}</div>
+                <div class="suggestion-siret">{{ suggestion.siret }}</div>
+              </div>
+            </div>
+          </div>
+          <span class="hint">Saisissez le SIRET ou la raison sociale pour rechercher</span>
+          <div class="lookup-message" *ngIf="clientSiretMessage" [class.success]="clientSiretMessage.includes('✅')" [class.error]="clientSiretMessage.includes('⚠️') || clientSiretMessage.includes('introuvable')">
+            {{ clientSiretMessage }}
+          </div>
+        </div>
+
         <div class="form-group">
           <label for="name">
             Nom / Raison sociale <span class="required">*</span>
@@ -37,21 +71,6 @@ import { SiretService } from './siret.service';
         </div>
 
         <div class="form-row">
-          <div class="form-group">
-            <label for="client_siret">SIRET Émetteur</label>
-            <input
-              id="client_siret"
-              formControlName="client_siret"
-              (blur)="onClientSiretBlur()"
-              (input)="onClientSiretChange()"
-              placeholder="12345678901234"
-              maxlength="14"
-            />
-            <span class="hint">Saisissez le SIRET pour auto-remplir les informations</span>
-            <div class="lookup-message" *ngIf="clientSiretMessage" [class.success]="clientSiretMessage.includes('✅')" [class.error]="clientSiretMessage.includes('⚠️')">
-              {{ clientSiretMessage }}
-            </div>
-          </div>
           <div class="form-group">
             <label for="email">Email</label>
             <input
@@ -124,21 +143,38 @@ import { SiretService } from './siret.service';
           <h3>Destinataire (Client facturé)</h3>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="siret">SIRET Destinataire</label>
+        <!-- SIRET Destinataire avec autocomplétion -->
+        <div class="form-group autocomplete-wrapper">
+          <label for="siret">SIRET Destinataire</label>
+          <div class="autocomplete-container">
             <input
               id="siret"
               formControlName="siret"
+              (input)="onCompteSiretInput()"
+              (focus)="onCompteSiretFocus()"
               (blur)="onSiretBlur()"
-              (input)="onCompteSiretChange()"
-              placeholder="12345678901234"
+              placeholder="Rechercher par SIRET ou raison sociale..."
               maxlength="14"
+              autocomplete="off"
             />
-            <span class="hint">Saisissez le SIRET pour auto-remplir ou rechercher un compte existant</span>
-            <div class="lookup-message" *ngIf="lookupMessage" [class.success]="lookupMessage.includes('✅')" [class.error]="lookupMessage.includes('⚠️')">
-              {{ lookupMessage }}
+            <div class="autocomplete-dropdown" *ngIf="compteSuggestions && compteSuggestions.length > 0 && showCompteSuggestions">
+              <div
+                *ngFor="let suggestion of compteSuggestions; let i = index"
+                class="autocomplete-item"
+                (mousedown)="selectCompteSuggestion(suggestion)"
+                (click)="selectCompteSuggestion(suggestion)"
+              >
+                <div class="suggestion-name">{{ suggestion.destinataire_facture || suggestion.nom || suggestion.raison_sociale || 'Nom non disponible' }}</div>
+                <div class="suggestion-siret">{{ suggestion.siret || 'SIRET non disponible' }}</div>
+                <div class="suggestion-address" *ngIf="suggestion.ville || suggestion.code_postal" style="color: #aaa; font-size: 12px; margin-top: 2px;">
+                  {{ suggestion.ville }}{{ suggestion.code_postal ? ', ' + suggestion.code_postal : '' }}
+                </div>
+              </div>
             </div>
+          </div>
+          <span class="hint">Saisissez le SIRET ou la raison sociale pour rechercher</span>
+          <div class="lookup-message" *ngIf="lookupMessage" [class.success]="lookupMessage.includes('✅')" [class.error]="lookupMessage.includes('⚠️') || lookupMessage.includes('introuvable')">
+            {{ lookupMessage }}
           </div>
         </div>
 
@@ -275,6 +311,34 @@ import { SiretService } from './siret.service';
       gap: 4px;
       font-weight: 500;
       font-size: 14px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 12px 16px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
+    }
+
+    input:hover, textarea:hover, select:hover {
+      border-color: #3a3a3a;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #666666;
     }
 
     .required {
@@ -289,22 +353,30 @@ import { SiretService } from './siret.service';
 
     .lookup-message {
       font-size: 12px;
-      margin-top: 6px;
-      padding: 8px 12px;
+      margin-top: 4px;
+      padding: 4px 8px;
       border-radius: 4px;
       font-style: normal;
+      display: block;
+      width: 100%;
+      word-wrap: break-word;
+      position: relative;
+      z-index: 1;
+      line-height: 1.3;
+      min-height: 20px;
+      box-sizing: border-box;
     }
 
     .lookup-message.success {
-      background-color: #d4edda;
+      background-color: rgba(212, 237, 218, 0.15);
       color: #155724;
-      border: 1px solid #c3e6cb;
+      border: 1px solid rgba(195, 230, 203, 0.5);
     }
 
     .lookup-message.error {
-      background-color: #f8d7da;
+      background-color: rgba(248, 215, 218, 0.15);
       color: #721c24;
-      border: 1px solid #f5c6cb;
+      border: 1px solid rgba(245, 198, 203, 0.5);
     }
 
     .error-message {
@@ -337,6 +409,80 @@ import { SiretService } from './siret.service';
       margin-left: 4px;
     }
 
+    .autocomplete-wrapper {
+      position: relative;
+    }
+
+    .autocomplete-container {
+      position: relative !important;
+      overflow: visible !important; /* Important pour que le dropdown soit visible */
+      z-index: 1;
+    }
+
+    .autocomplete-wrapper {
+      position: relative !important;
+      overflow: visible !important; /* Important pour que le dropdown soit visible */
+    }
+
+    .autocomplete-dropdown {
+      position: absolute !important;
+      top: 100% !important;
+      left: 0 !important;
+      right: 0 !important;
+      background: #1a1a1a !important;
+      border: 1px solid #ffffff !important;
+      border-radius: 8px !important;
+      margin-top: 4px !important;
+      max-height: 300px !important;
+      overflow-y: auto !important;
+      z-index: 9999 !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    .autocomplete-dropdown::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .autocomplete-dropdown::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+
+    .autocomplete-dropdown::-webkit-scrollbar-thumb {
+      background: #ffffff;
+      border-radius: 4px;
+    }
+
+    .autocomplete-item {
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid #2a2a2a;
+      transition: background 0.2s ease;
+    }
+
+    .autocomplete-item:hover {
+      background: #2a2a2a;
+    }
+
+    .autocomplete-item:last-child {
+      border-bottom: none;
+    }
+
+    .suggestion-name {
+      font-weight: 600;
+      color: #ffffff;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .suggestion-siret {
+      font-size: 12px;
+      color: #888888;
+      font-family: monospace;
+    }
+
     @media (min-width: 768px) {
       .form-row {
         grid-template-columns: 1fr 1fr;
@@ -351,11 +497,19 @@ export class CustomerStepComponent implements OnInit {
   lookupMessage = '';
   clientSiretMessage = '';
   prefilling = false;
+  clientSuggestions: any[] = [];
+  showClientSuggestions = false;
+  compteSuggestions: any[] = [];
+  showCompteSuggestions = false;
+  private clientSearchSubject = new Subject<string>();
+  private compteSearchSubject = new Subject<string>();
 
   constructor(
     private fb: FormBuilder, 
     private svc: InvoiceService,
-    private siretService: SiretService
+    private siretService: SiretService,
+    private http: HttpClient,
+    private cdr: ChangeDetectorRef
   ) {
     this.form = this.fb.group({
       clientId: [null],
@@ -420,6 +574,274 @@ export class CustomerStepComponent implements OnInit {
     this.form.valueChanges.subscribe(() => {
       this.updatePreview();
     });
+
+    // Configuration de la recherche en temps réel pour les comptes (destinataires)
+    // Recherche UNIQUEMENT dans la table Compte (pas dans Client)
+    this.compteSearchSubject.pipe(
+      debounceTime(300), // Augmenté à 300ms pour réduire les annulations
+      distinctUntilChanged(),
+      switchMap((query: string) => {
+        if (!query || query.length < 2) {
+          this.compteSuggestions = [];
+          this.showCompteSuggestions = false;
+          return of([]);
+        }
+        console.log('[AUTOCOMPLETE COMPTE] Recherche pour:', query);
+        // Rechercher UNIQUEMENT dans les comptes pour le destinataire
+        // ✅ CORRECTION: Utiliser l'URL complète du backend
+        const apiBase = (window as any).__env?.API_BASE || 'http://localhost:3000';
+        return this.http.get<any>(`${apiBase}/comptes?search=${encodeURIComponent(query)}`, {
+          headers: { 'Cache-Control': 'no-cache' } // Désactiver le cache pour éviter les 304
+        }).pipe(
+          catchError((error) => {
+            if (error.error && typeof error.error === 'string') {
+              console.warn('[AUTOCOMPLETE COMPTE] Erreur parsing JSON comptes:', error.error.substring(0, 200));
+            } else {
+              console.warn('[AUTOCOMPLETE COMPTE] Erreur recherche comptes:', error);
+            }
+            return of([]);
+          }),
+          switchMap((response: any) => {
+            try {
+              console.log('[AUTOCOMPLETE COMPTE] Réponse brute reçue:', response, 'Type:', typeof response, 'IsArray:', Array.isArray(response));
+              if (!response) {
+                console.log('[AUTOCOMPLETE COMPTE] Réponse vide');
+                return of([]);
+              }
+              if (typeof response === 'string') {
+                console.warn('[AUTOCOMPLETE COMPTE] Réponse comptes est une string, ignorée');
+                return of([]);
+              }
+              // ✅ CORRECTION: Gérer la réponse paginée { data: [...], total, page, ... }
+              let comptes: any[] = [];
+              if (Array.isArray(response)) {
+                comptes = response;
+              } else if (response.data && Array.isArray(response.data)) {
+                comptes = response.data;
+              } else if (response) {
+                comptes = [response];
+              }
+              console.log('[AUTOCOMPLETE COMPTE] Comptes normalisés:', comptes.length, comptes);
+              return of(comptes);
+            } catch (e) {
+              console.warn('[AUTOCOMPLETE COMPTE] Erreur parsing comptes:', e);
+              return of([]);
+            }
+          })
+        );
+      })
+    ).subscribe({
+      next: (results: any[]) => {
+        try {
+          const safeResults = Array.isArray(results) ? results : [];
+          console.log('[AUTOCOMPLETE COMPTE] Résultats reçus dans subscribe:', safeResults.length);
+          console.log('[AUTOCOMPLETE COMPTE] Premier résultat (structure):', safeResults.length > 0 ? safeResults[0] : 'aucun');
+          
+          // Toujours mettre à jour les suggestions même si le tableau est vide
+          this.compteSuggestions = safeResults.slice(0, 10);
+          
+          // FORCER showCompteSuggestions à true si on a des résultats
+          if (safeResults.length > 0) {
+            this.showCompteSuggestions = true;
+            console.log('[AUTOCOMPLETE COMPTE] ✅ showCompteSuggestions FORCÉ à true car on a', safeResults.length, 'résultats');
+          } else {
+            this.showCompteSuggestions = false;
+            console.log('[AUTOCOMPLETE COMPTE] ⚠️ showCompteSuggestions mis à false car aucun résultat');
+          }
+          
+          // Forcer la détection de changement immédiatement
+          this.cdr.detectChanges();
+          
+          // Vérifier après un court délai si showCompteSuggestions est toujours correct
+          setTimeout(() => {
+            console.log('[AUTOCOMPLETE COMPTE] Vérification après timeout:', {
+              compteSuggestionsLength: this.compteSuggestions.length,
+              showCompteSuggestions: this.showCompteSuggestions,
+              'show devrait être': this.compteSuggestions.length > 0
+            });
+            // Si on a des suggestions mais que show est false, le corriger
+            if (this.compteSuggestions.length > 0 && !this.showCompteSuggestions) {
+              console.warn('[AUTOCOMPLETE COMPTE] ⚠️ CORRECTION: showCompteSuggestions était false alors qu\'on a des suggestions, correction...');
+              this.showCompteSuggestions = true;
+              this.cdr.detectChanges();
+            }
+          }, 100);
+        } catch (e) {
+          console.error('[AUTOCOMPLETE COMPTE] Erreur dans subscribe:', e);
+          this.compteSuggestions = [];
+          this.showCompteSuggestions = false;
+          this.cdr.detectChanges();
+        }
+      },
+      error: (error) => {
+        console.error('[AUTOCOMPLETE COMPTE] Erreur dans le flux:', error);
+        this.compteSuggestions = [];
+        this.showCompteSuggestions = false;
+      }
+    });
+
+    // Configuration de la recherche en temps réel pour les clients (émetteurs)
+    // Recherche UNIQUEMENT dans la table Client (pas dans Compte)
+    this.clientSearchSubject.pipe(
+      debounceTime(300), // Augmenté à 300ms pour réduire les annulations
+      distinctUntilChanged(),
+      switchMap((query: string) => {
+        if (!query || query.length < 2) {
+          this.clientSuggestions = [];
+          this.showClientSuggestions = false;
+          return of([]);
+        }
+        // Rechercher UNIQUEMENT dans les clients pour l'émetteur
+        // ✅ CORRECTION: Utiliser l'URL complète du backend
+        const apiBase = (window as any).__env?.API_BASE || 'http://localhost:3000';
+        return this.http.get<any>(`${apiBase}/clients?search=${encodeURIComponent(query)}`, {
+          headers: { 'Cache-Control': 'no-cache' } // Désactiver le cache pour éviter les 304
+        }).pipe(
+          catchError((error) => {
+            if (error.error && typeof error.error === 'string') {
+              console.warn('[AUTOCOMPLETE CLIENT] Erreur parsing JSON clients:', error.error.substring(0, 200));
+            } else {
+              console.warn('[AUTOCOMPLETE CLIENT] Erreur recherche clients:', error);
+            }
+            return of([]);
+          }),
+          switchMap((response: any) => {
+            try {
+              if (!response) return of([]);
+              if (typeof response === 'string') {
+                console.warn('[AUTOCOMPLETE CLIENT] Réponse clients est une string, ignorée');
+                return of([]);
+              }
+              // ✅ CORRECTION: Gérer la réponse paginée { data: [...], total, page, ... }
+              let clients: any[] = [];
+              if (Array.isArray(response)) {
+                clients = response;
+              } else if (response.data && Array.isArray(response.data)) {
+                clients = response.data;
+              } else if (response) {
+                clients = [response];
+              }
+              return of(clients);
+            } catch (e) {
+              console.warn('[AUTOCOMPLETE CLIENT] Erreur parsing clients:', e);
+              return of([]);
+            }
+          })
+        );
+      })
+    ).subscribe({
+      next: (results: any[]) => {
+        try {
+          const safeResults = Array.isArray(results) ? results : [];
+          this.clientSuggestions = safeResults.slice(0, 10);
+          this.showClientSuggestions = safeResults.length > 0;
+          this.cdr.detectChanges(); // Forcer la mise à jour de la vue
+        } catch (e) {
+          console.error('[AUTOCOMPLETE CLIENT] Erreur dans subscribe:', e);
+          this.clientSuggestions = [];
+          this.showClientSuggestions = false;
+        }
+      },
+      error: (error) => {
+        console.error('[AUTOCOMPLETE CLIENT] Erreur dans le flux:', error);
+        this.clientSuggestions = [];
+        this.showClientSuggestions = false;
+      }
+    });
+  }
+
+  onClientSiretInput() {
+    const query = this.form.get('client_siret')?.value || '';
+    const cleaned = this.siretService.cleanSiret(query);
+    
+    // Toujours déclencher l'autocomplétion si on a au moins 2 caractères
+    if (query.length >= 2) {
+      this.clientSiretMessage = '';
+      this.clientSearchSubject.next(query);
+    } else {
+      this.clientSuggestions = [];
+      this.showClientSuggestions = false;
+      this.clientSiretMessage = '';
+    }
+    
+    // Si c'est un SIRET valide (14 chiffres), faire une recherche automatique pour préremplir
+    if (this.siretService.isValidSiret(cleaned)) {
+      this.siretService.searchBySiret(cleaned).subscribe({
+        next: (data) => {
+          if (data) {
+            // Préremplir automatiquement sans message
+            const patchData: any = {};
+            if (data.raison_sociale) {
+              patchData.client_raison_sociale = data.raison_sociale;
+              if (!this.form.get('name')?.value) {
+                patchData.name = data.raison_sociale;
+              }
+            }
+            if (data.adresse_ligne1) patchData.client_adresse_ligne1 = data.adresse_ligne1;
+            if (data.adresse_ligne2) patchData.client_adresse_ligne2 = data.adresse_ligne2;
+            if (data.code_postal) patchData.client_code_postal = data.code_postal;
+            if (data.ville) patchData.client_ville = data.ville;
+            if (data.pays) patchData.client_pays = data.pays;
+            
+            this.form.patchValue(patchData, { emitEvent: true });
+            this.clientSiretMessage = ''; // Pas de message de succès
+            this.updatePreview();
+          } else {
+            this.clientSiretMessage = '⚠️ SIRET introuvable';
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.clientSiretMessage = '⚠️ SIRET introuvable';
+          this.cdr.detectChanges();
+        }
+      });
+    }
+  }
+
+  onClientSiretFocus() {
+    const query = this.form.get('client_siret')?.value || '';
+    if (query.length >= 2 && this.clientSuggestions.length > 0) {
+      this.showClientSuggestions = true;
+    }
+  }
+
+  selectClientSuggestion(suggestion: any) {
+    this.showClientSuggestions = false;
+    const siret = suggestion.siret || '';
+    console.log('[AUTOCOMPLETE] Suggestion client sélectionnée:', suggestion);
+    
+    const patchData: any = {
+      client_siret: siret
+    };
+    
+    // ✅ IMPORTANT: Sauvegarder l'ID du client sélectionné
+    if (suggestion.id) {
+      patchData.clientId = suggestion.id;
+      console.log('[AUTOCOMPLETE] ✅ ClientId sauvegardé:', suggestion.id);
+    }
+    
+    // Préremplir les champs avec les données de la suggestion
+    if (suggestion.raison_sociale || suggestion.nom || suggestion.destinataire_facture) {
+      patchData.name = suggestion.raison_sociale || suggestion.nom || suggestion.destinataire_facture || '';
+      patchData.client_raison_sociale = suggestion.raison_sociale || '';
+    }
+    if (suggestion.adresse_ligne1) patchData.client_adresse_ligne1 = suggestion.adresse_ligne1;
+    if (suggestion.adresse_ligne2) patchData.client_adresse_ligne2 = suggestion.adresse_ligne2;
+    if (suggestion.code_postal) patchData.client_code_postal = suggestion.code_postal;
+    if (suggestion.ville) patchData.client_ville = suggestion.ville;
+    if (suggestion.pays) patchData.client_pays = suggestion.pays;
+    if (suggestion.email) patchData.email = suggestion.email;
+    
+    console.log('[AUTOCOMPLETE] Données à patcher:', patchData);
+    this.form.patchValue(patchData, { emitEvent: true });
+    console.log('[AUTOCOMPLETE] Formulaire après patch:', this.form.value);
+    
+    setTimeout(() => {
+      this.clientSiretMessage = '✅ Informations préremplies depuis la base de données';
+      this.updatePreview();
+      this.cdr.detectChanges();
+    }, 0);
   }
 
   onClientSiretChange() {
@@ -428,44 +850,131 @@ export class CustomerStepComponent implements OnInit {
     this.form.patchValue({ client_siret: cleaned });
   }
 
-  async onClientSiretBlur() {
-    const siret = this.form.get('client_siret')?.value;
-    if (!siret) {
-      this.clientSiretMessage = '';
-      return;
-    }
-    
-    const cleanedSiret = this.siretService.cleanSiret(siret);
-    if (!this.siretService.isValidSiret(cleanedSiret)) {
-      this.clientSiretMessage = '⚠️ SIRET invalide (doit contenir 14 chiffres)';
-      return;
-    }
+  onClientSiretBlur() {
+    // Attendre un peu avant de masquer les suggestions pour permettre le clic
+    setTimeout(() => {
+      this.showClientSuggestions = false;
+      this.cdr.detectChanges();
+    }, 200);
+  }
 
-    this.clientSiretMessage = '🔍 Recherche en cours...';
+  onCompteSiretInput() {
+    const query = this.form.get('siret')?.value || '';
+    const cleaned = this.siretService.cleanSiret(query);
     
-    try {
-      const data = await this.siretService.searchBySiret(cleanedSiret).toPromise();
-      if (data) {
-        this.form.patchValue({
-          client_raison_sociale: data.raison_sociale || this.form.get('client_raison_sociale')?.value,
-          client_adresse_ligne1: data.adresse_ligne1 || this.form.get('client_adresse_ligne1')?.value,
-          client_adresse_ligne2: data.adresse_ligne2 || this.form.get('client_adresse_ligne2')?.value,
-          client_code_postal: data.code_postal || this.form.get('client_code_postal')?.value,
-          client_ville: data.ville || this.form.get('client_ville')?.value,
-          client_pays: data.pays || this.form.get('client_pays')?.value || 'France'
-        });
-        if (!this.form.get('name')?.value) {
-          this.form.patchValue({ name: data.raison_sociale });
-        }
-        this.clientSiretMessage = '✅ Informations auto-remplies depuis le SIRET';
-        this.updatePreview();
-      } else {
-        this.clientSiretMessage = '⚠️ Ce SIRET n\'existe pas dans notre base de données. Veuillez renseigner les informations manuellement.';
-      }
-    } catch (error) {
-      console.error('[SIRET] Erreur lors de la recherche client:', error);
-      this.clientSiretMessage = '⚠️ Erreur lors de la recherche. Veuillez renseigner les informations manuellement.';
+    console.log('[COMPTE INPUT] Query:', query, 'Cleaned:', cleaned);
+    
+    // Toujours déclencher l'autocomplétion si on a au moins 2 caractères
+    if (query.length >= 2) {
+      this.lookupMessage = '';
+      // Ne pas masquer les suggestions pendant la recherche
+      console.log('[COMPTE INPUT] Déclenchement recherche autocomplétion');
+      this.compteSearchSubject.next(query);
+    } else {
+      this.compteSuggestions = [];
+      this.showCompteSuggestions = false;
+      this.lookupMessage = '';
     }
+    
+    // Si c'est un SIRET valide (14 chiffres), faire une recherche automatique pour préremplir
+    // Mais ne pas empêcher l'affichage des suggestions
+    if (this.siretService.isValidSiret(cleaned)) {
+      console.log('[COMPTE INPUT] SIRET valide détecté, recherche pour préremplissage dans les COMPTES uniquement');
+      // Utiliser searchCompteBySiret pour chercher UNIQUEMENT dans les comptes
+      this.siretService.searchCompteBySiret(cleaned).subscribe({
+        next: (data) => {
+          console.log('[COMPTE INPUT] Données reçues pour préremplissage:', data);
+          if (data) {
+            // Préremplir automatiquement sans message
+            const patchData: any = {};
+            if (data.raison_sociale) {
+              patchData.destinataire_facture = data.raison_sociale;
+              patchData.raison_sociale = data.raison_sociale;
+            }
+            if (data.adresse_ligne1) patchData.adresse_ligne1 = data.adresse_ligne1;
+            if (data.adresse_ligne2) patchData.adresse_ligne2 = data.adresse_ligne2;
+            if (data.code_postal) patchData.code_postal = data.code_postal;
+            if (data.ville) patchData.ville = data.ville;
+            if (data.pays) patchData.pays = data.pays;
+            
+            this.form.patchValue(patchData, { emitEvent: true });
+            this.lookupMessage = ''; // Pas de message de succès
+            this.updatePreview();
+            console.log('[COMPTE INPUT] ✅ Préremplissage réussi');
+            // Ne pas masquer les suggestions après préremplissage
+            // Les suggestions peuvent toujours être affichées si l'utilisateur veut voir d'autres options
+          } else {
+            console.log('[COMPTE INPUT] ⚠️ SIRET introuvable dans les comptes');
+            this.lookupMessage = '⚠️ SIRET introuvable';
+          }
+          this.cdr.detectChanges();
+        },
+        error: (error) => {
+          console.error('[COMPTE INPUT] ❌ Erreur lors de la recherche:', error);
+          this.lookupMessage = '⚠️ SIRET introuvable';
+          this.cdr.detectChanges();
+        }
+      });
+    }
+  }
+
+  onCompteSiretFocus() {
+    const query = this.form.get('siret')?.value || '';
+    console.log('[AUTOCOMPLETE COMPTE] Focus - query:', query, 'suggestions:', this.compteSuggestions.length);
+    if (query.length >= 2) {
+      // Si on a déjà des suggestions, les afficher
+      if (this.compteSuggestions.length > 0) {
+        this.showCompteSuggestions = true;
+        console.log('[AUTOCOMPLETE COMPTE] Affichage des suggestions existantes');
+      } else {
+        // Sinon, déclencher une recherche
+        console.log('[AUTOCOMPLETE COMPTE] Déclenchement d\'une nouvelle recherche');
+        this.compteSearchSubject.next(query);
+      }
+      this.cdr.detectChanges();
+    }
+  }
+
+  selectCompteSuggestion(suggestion: any) {
+    console.log('[AUTOCOMPLETE COMPTE] Suggestion sélectionnée (COMPLET):', JSON.stringify(suggestion, null, 2));
+    this.showCompteSuggestions = false;
+    const siret = suggestion.siret || '';
+    
+    const patchData: any = {
+      siret: siret
+    };
+    
+    // Préremplir les champs du destinataire - vérifier toutes les propriétés possibles
+    if (suggestion.destinataire_facture) {
+      patchData.destinataire_facture = suggestion.destinataire_facture;
+    } else if (suggestion.raison_sociale) {
+      patchData.destinataire_facture = suggestion.raison_sociale;
+    }
+    
+    if (suggestion.raison_sociale) {
+      patchData.raison_sociale = suggestion.raison_sociale;
+    }
+    
+    if (suggestion.adresse_ligne1) patchData.adresse_ligne1 = suggestion.adresse_ligne1;
+    if (suggestion.adresse_ligne2) patchData.adresse_ligne2 = suggestion.adresse_ligne2;
+    if (suggestion.code_postal) patchData.code_postal = suggestion.code_postal;
+    if (suggestion.ville) patchData.ville = suggestion.ville;
+    if (suggestion.pays) patchData.pays = suggestion.pays;
+    
+    // Si le compte a un ID, le sauvegarder
+    if (suggestion.id) {
+      patchData.compteId = suggestion.id;
+    }
+    
+    console.log('[AUTOCOMPLETE COMPTE] Données à patcher:', patchData);
+    this.form.patchValue(patchData, { emitEvent: true });
+    console.log('[AUTOCOMPLETE COMPTE] Formulaire après patch:', this.form.value);
+    
+    setTimeout(() => {
+      this.lookupMessage = ''; // Pas de message de succès
+      this.updatePreview();
+      this.cdr.detectChanges();
+    }, 0);
   }
 
   onCompteSiretChange() {
@@ -474,75 +983,28 @@ export class CustomerStepComponent implements OnInit {
     this.form.patchValue({ siret: cleaned });
   }
 
-  async onSiretBlur() {
-    const siret = this.form.get('siret')?.value?.trim();
-    if (!siret) return;
-    
-    const cleanedSiret = this.siretService.cleanSiret(siret);
-    if (!this.siretService.isValidSiret(cleanedSiret)) {
-      this.lookupMessage = 'SIRET invalide (doit contenir 14 chiffres)';
-      return;
-    }
-
-    this.lookupMessage = 'Recherche en cours...';
-    this.prefilling = false;
-    
-    // D'abord essayer l'API SIRET pour auto-remplir
-    try {
-      const siretData = await this.siretService.searchBySiret(cleanedSiret).toPromise();
-      if (siretData) {
-        this.form.patchValue({
-          destinataire_facture: siretData.raison_sociale || this.form.get('destinataire_facture')?.value,
-          raison_sociale: siretData.raison_sociale || this.form.get('raison_sociale')?.value,
-          adresse_ligne1: siretData.adresse_ligne1 || this.form.get('adresse_ligne1')?.value,
-          adresse_ligne2: siretData.adresse_ligne2 || this.form.get('adresse_ligne2')?.value,
-          code_postal: siretData.code_postal || this.form.get('code_postal')?.value,
-          ville: siretData.ville || this.form.get('ville')?.value,
-          pays: siretData.pays || this.form.get('pays')?.value || 'France'
-        });
-        this.lookupMessage = 'Informations auto-remplies depuis le SIRET';
-        this.prefilling = true;
-        this.updatePreview();
+  onSiretBlur() {
+    // Attendre un peu avant de masquer les suggestions pour permettre le clic
+    // Ne masquer que si on n'a pas cliqué sur une suggestion
+    setTimeout(() => {
+      // Vérifier si on a toujours des suggestions avant de masquer
+      // Si on a des suggestions, on les garde affichées
+      if (this.compteSuggestions.length === 0) {
+        this.showCompteSuggestions = false;
+        console.log('[AUTOCOMPLETE COMPTE] Blur: masquage car aucune suggestion');
+      } else {
+        // Garder les suggestions affichées même après blur si on en a
+        console.log('[AUTOCOMPLETE COMPTE] Blur: on garde les suggestions car on en a', this.compteSuggestions.length);
+        // Ne pas masquer, garder showCompteSuggestions à true
       }
-    } catch (error) {
-      console.warn('[SIRET] Erreur API, recherche dans la base de données:', error);
-    }
-
-    // Ensuite chercher dans la base de données
-    let foundInDb = false;
-    try {
-      const compte = await this.svc.findCompteBySiret(cleanedSiret);
-      if (compte) {
-        this.form.patchValue({
-          destinataire_facture: compte.destinataire_facture || this.form.get('destinataire_facture')?.value,
-          raison_sociale: compte.raison_sociale || this.form.get('raison_sociale')?.value,
-          adresse_ligne1: compte.adresse_ligne1 || this.form.get('adresse_ligne1')?.value,
-          adresse_ligne2: compte.adresse_ligne2 || this.form.get('adresse_ligne2')?.value,
-          code_postal: compte.code_postal || this.form.get('code_postal')?.value,
-          ville: compte.ville || this.form.get('ville')?.value,
-          pays: compte.pays || this.form.get('pays')?.value || 'France',
-          commentaire: compte.commentaire || this.form.get('commentaire')?.value,
-          compteId: compte.id || null
-        });
-        this.lookupMessage = '✅ Compte trouvé dans la base de données — champs préremplis';
-        this.prefilling = true;
-        foundInDb = true;
-        this.updatePreview();
-      }
-    } catch (e) {
-      console.warn('Lookup error', e);
-    }
-    
-    // Si ni l'API ni la base de données n'ont trouvé de résultat
-    if (!foundInDb && !this.lookupMessage.includes('auto-remplies') && !this.lookupMessage.includes('trouvé')) {
-      this.lookupMessage = '⚠️ Ce SIRET n\'existe pas dans notre base de données. Veuillez renseigner les informations manuellement.';
-    }
+      this.cdr.detectChanges();
+    }, 300); // Augmenté à 300ms pour laisser plus de temps pour cliquer
   }
 
   updatePreview() {
     const v = this.form.value;
     this.svc.setCustomer({
-      name: v.name || '',
+      name: v.name || v.client_raison_sociale || '',
       email: v.email || '',
       // Émetteur
       siret: v.client_siret || '',
@@ -561,8 +1023,10 @@ export class CustomerStepComponent implements OnInit {
       compte_code_postal: v.code_postal || '',
       compte_ville: v.ville || '',
       compte_pays: v.pays || 'France',
+      commentaire: v.commentaire || '',
       clientId: v.clientId ? Number(v.clientId) : undefined,
-      compteId: v.compteId ? Number(v.compteId) : undefined
+      compteId: v.compteId ? Number(v.compteId) : undefined,
+      address: v.address || ''
     });
   }
 

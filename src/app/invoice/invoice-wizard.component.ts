@@ -129,16 +129,16 @@ import { InvoicePreviewComponent } from './invoice-preview.component';
     }
 
     .step-item.active .step-number {
-      background: #007bff;
-      color: #ffffff;
-      border-color: #007bff;
-      box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.1);
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.2);
     }
 
     .step-item.completed .step-number {
-      background: #28a745;
+      background: #888888;
       color: #ffffff;
-      border-color: #28a745;
+      border-color: #888888;
     }
 
     .step-label {
@@ -150,7 +150,7 @@ import { InvoicePreviewComponent } from './invoice-preview.component';
     }
 
     .step-item.active .step-label {
-      color: #007bff;
+      color: #ffffff;
     }
 
     .step-connector {
@@ -162,13 +162,13 @@ import { InvoicePreviewComponent } from './invoice-preview.component';
     }
 
     .step-connector.completed {
-      background: #28a745;
+      background: #888888;
     }
 
     .wizard-content {
       display: flex;
-      gap: 32px;
-      padding: 40px;
+      gap: 24px;
+      padding: 24px;
       min-height: 600px;
     }
 
@@ -178,8 +178,9 @@ import { InvoicePreviewComponent } from './invoice-preview.component';
     }
 
     .preview-section {
-      width: 450px;
+      width: 500px;
       flex-shrink: 0;
+      min-width: 0;
     }
 
     .preview-sticky {
@@ -191,14 +192,21 @@ import { InvoicePreviewComponent } from './invoice-preview.component';
       margin: 0 0 20px 0;
       font-size: 18px;
       font-weight: 600;
-      color: #007bff;
+      color: #ffffff;
       padding-bottom: 16px;
       border-bottom: 1px solid #2a2a2a;
+    }
+
+    @media (max-width: 1400px) {
+      .preview-section {
+        width: 480px;
+      }
     }
 
     @media (max-width: 1200px) {
       .wizard-content {
         flex-direction: column;
+        gap: 24px;
       }
 
       .preview-section {

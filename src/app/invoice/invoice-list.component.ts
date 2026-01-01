@@ -68,9 +68,12 @@ import { AuthService } from '../services/auth.service';
               </div>
             </div>
             <div class="card-footer">
-              <a [routerLink]="['/invoices', invoice.id || invoice.numero_facture]" class="btn-link">
+              <button 
+                (click)="viewDetails(invoice)" 
+                class="btn-link"
+                [disabled]="!invoice.id && !invoice.numero_facture">
                 Voir les détails →
-              </a>
+              </button>
             </div>
           </div>
         </div>
@@ -109,7 +112,7 @@ import { AuthService } from '../services/auth.service';
       margin: 0 0 8px 0;
       font-size: 32px;
       font-weight: 700;
-      color: #007bff;
+      color: #ffffff;
     }
 
     .subtitle {
@@ -160,7 +163,7 @@ import { AuthService } from '../services/auth.service';
       margin: 0 0 12px 0;
       font-size: 24px;
       font-weight: 600;
-      color: #007bff;
+      color: #ffffff;
     }
 
     .empty-state p,
@@ -194,8 +197,8 @@ import { AuthService } from '../services/auth.service';
     }
 
     .invoice-card:hover {
-      border-color: #007bff;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      border-color: #ffffff;
+      box-shadow: 0 2px 8px rgba(255, 255, 255, 0.1);
       transform: translateY(-2px);
     }
 
@@ -210,7 +213,7 @@ import { AuthService } from '../services/auth.service';
     .invoice-id {
       font-size: 18px;
       font-weight: 700;
-      color: #007bff;
+      color: #ffffff;
       letter-spacing: 0.5px;
     }
 
@@ -246,7 +249,7 @@ import { AuthService } from '../services/auth.service';
     }
 
     .info-item .value {
-      color: #007bff;
+      color: #ffffff;
       font-weight: 500;
     }
 
@@ -267,7 +270,7 @@ import { AuthService } from '../services/auth.service';
     .total-value {
       font-size: 20px;
       font-weight: 700;
-      color: #007bff;
+      color: #ffffff;
       font-variant-numeric: tabular-nums;
     }
 
@@ -278,16 +281,20 @@ import { AuthService } from '../services/auth.service';
 
     .btn-link {
       display: inline-block;
-      color: #007bff;
+      color: #ffffff;
       font-weight: 500;
       font-size: 14px;
       text-decoration: none;
       transition: color 0.2s ease;
+      border: 1px solid #ffffff;
+      padding: 8px 16px;
+      border-radius: 6px;
     }
 
     .btn-link:hover {
-      color: #0056b3;
-      text-decoration: underline;
+      color: #000000;
+      background: #ffffff;
+      text-decoration: none;
     }
 
     .btn-primary,
@@ -304,14 +311,17 @@ import { AuthService } from '../services/auth.service';
     }
 
     .btn-primary {
-      background: #007bff;
-      color: #ffffff;
+      background: #ffffff;
+      color: #000000;
+      border: 1px solid #ffffff;
     }
 
     .btn-primary:hover {
-      background: #0056b3;
+      background: #000000;
+      color: #ffffff;
+      border-color: #ffffff;
       transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2);
     }
 
     .btn-primary:disabled {
@@ -327,8 +337,8 @@ import { AuthService } from '../services/auth.service';
     }
 
     .btn-secondary:hover {
-      background: #111111;
-      border-color: #007bff;
+      background: #2a2a2a;
+      border-color: #ffffff;
     }
 
     .loading-state p,
@@ -414,5 +424,17 @@ export class InvoiceListComponent implements OnInit {
   formatCurrency(amount: number): string {
     if (!amount && amount !== 0) return 'N/A';
     return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount);
+  }
+
+  viewDetails(invoice: any) {
+    // Prioriser l'ID numérique, sinon utiliser numero_facture
+    const id = invoice.id || invoice.numero_facture;
+    if (id) {
+      console.log('[VIEW] Navigation vers facture:', { id, invoiceId: invoice.id, numero: invoice.numero_facture });
+      this.router.navigate(['/invoices', String(id)]);
+    } else {
+      console.error('Invoice ID not found:', invoice);
+      alert('Impossible d\'afficher les détails: ID de facture manquant');
+    }
   }
 }
