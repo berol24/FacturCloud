@@ -19,7 +19,8 @@ export class CreateClient {
     prenom: '',
     nom: '',
     nomClient: '',
-    email: '',
+    email: '', // email du user
+    emailClient: '', // email du client (entreprise)
     password: '',
     confirmPassword: '',
     siret: '',
@@ -162,7 +163,7 @@ export class CreateClient {
 
       // Client
       nomClient: this.client.nomClient,
-      emailClient: this.client.email, // optionnel mais logique
+      emailClient: this.client.emailClient || undefined,
       editeur_facture: true,
 
       siret: this.client.siret.replace(/\s/g, ''),
