@@ -26,7 +26,7 @@ export interface ClientCreateDto {
   providedIn: 'root',
 })
 export class ClientService {
-  private apiUrl = 'http://localhost:3000/clients';
+  private apiUrl = '/clients';
 
   constructor(private http: HttpClient) {}
 
@@ -50,6 +50,7 @@ export class ClientService {
       commentaire: client.commentaire,
     };
 
+    console.log('Payload envoyé au backend:', payload);
     return this.http.post(this.apiUrl, payload);
   }
 }
