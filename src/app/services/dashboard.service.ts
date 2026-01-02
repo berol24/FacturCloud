@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
 import { map, shareReplay, tap, catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
+import { AuthService } from './auth.service';
 import {
   DashboardStats,
   Invoice,
@@ -39,7 +40,7 @@ interface DashboardResponse {
 })
 export class DashboardService {
   private apiUrl = 'http://localhost:3000/dashboard';
-  private clientId = 1;
+  private clientId: number | null = null;
 
   // Cache de la réponse dashboard avec shareReplay
   private dashboard$: Observable<DashboardResponse> | null = null;
@@ -47,12 +48,32 @@ export class DashboardService {
   // Subject pour forcer le rechargement si nécessaire
   private refreshSubject = new BehaviorSubject<void>(undefined);
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private authService: AuthService) {
+    // Récupérer le clientId depuis le token
+    this.clientId = this.authService.getFirstClientId();
+    console.log('📍 DashboardService initialized with clientId:', this.clientId);
+  }
 
   /**
    * Initialise ou retourne le cache du dashboard
    */
   private getDashboard(): Observable<DashboardResponse> {
+    if (!this.clientId) {
+      console.error('❌ No clientId available');
+      return of({
+        stats: {
+          draftInvoices: 0,
+          publishedInvoices: 0,
+          totalClientsCount: 0,
+          unpaidInvoices: 0,
+          monthlyTotal: 0,
+        },
+        recentInvoices: [],
+        monthlyRevenue: [],
+        invoiceStateBreakdown: [],
+      });
+    }
+
     if (!this.dashboard$) {
       const url = `${this.apiUrl}?clientId=${this.clientId}&limit=5`;
 
@@ -213,7 +234,7 @@ export class DashboardService {
   /**
    * Retourne l'ID du client actif
    */
-  getClientId(): number {
+  getClientId(): number | null {
     return this.clientId;
   }
 }
