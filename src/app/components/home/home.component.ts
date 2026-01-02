@@ -15,8 +15,8 @@ import { RouterLink } from '@angular/router';
           <a routerLink="/login" class="btn btn-login">
             Se connecter
           </a>
-          <a routerLink="/dashboard" class="btn btn-dashboard">
-            Accéder au Dashboard
+          <a routerLink="/create-client" class="btn btn-dashboard">
+            Créer un compte
           </a>
         </div>
       </div>
