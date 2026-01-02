@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ComptesService } from '../../../services/comptes.service';
@@ -31,7 +31,8 @@ export class CompteDetail implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private comptesService: ComptesService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private location: Location
   ) {}
 
   ngOnInit() {
@@ -117,7 +118,7 @@ export class CompteDetail implements OnInit {
   }
 
   goBack() {
-    this.router.navigate(['/comptes']);
+    this.location.back();
   }
 
   editCompte() {

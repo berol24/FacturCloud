@@ -126,4 +126,20 @@ export class DashboardComponent implements OnInit {
   onNewClient(): void {
     this.router.navigate(['/comptes/nouveau']);
   }
+
+  onViewInvoice(invoiceId: number): void {
+    console.log('Voir facture:', invoiceId);
+    this.router.navigate(['/invoices', invoiceId]);
+  }
+
+  onEditInvoice(invoiceId: number): void {
+    console.log('Éditer facture:', invoiceId);
+    this.router.navigate(['/invoices', invoiceId]);
+  }
+
+  onDownloadPdf(invoiceId: number): void {
+    console.log('Télécharger PDF facture:', invoiceId);
+    // TODO: Implémenter le téléchargement PDF
+    alert('Fonctionnalité de téléchargement PDF à implémenter');
+  }
 }

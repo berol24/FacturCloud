@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ComptesService } from '../../../services/comptes.service';
@@ -28,7 +28,8 @@ export class CompteFormComponent implements OnInit {
     private router: Router,
     private comptesService: ComptesService,
     private http: HttpClient,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private location: Location
   ) {
     this.compteForm = this.fb.group({
       destinataire_facture: ['', Validators.required],
@@ -141,7 +142,7 @@ export class CompteFormComponent implements OnInit {
   }
 
   goBack() {
-    this.router.navigate(['/comptes']);
+    this.location.back();
   }
 
   isFieldInvalid(fieldName: string): boolean {

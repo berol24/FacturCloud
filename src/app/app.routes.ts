@@ -27,41 +27,41 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     component: DashboardComponent,
-    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+    canActivate: [authGuard],
   },
   {
     path: 'comptes',
     component: ComptesComponent,
-    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+    canActivate: [authGuard],
   },
   {
     path: 'comptes/nouveau',
     component: CompteFormComponent,
-    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+    canActivate: [authGuard],
   },
   {
     path: 'comptes/:id/modifier',
     component: CompteFormComponent,
-    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+    canActivate: [authGuard],
   },
   {
     path: 'comptes/:id',
     component: CompteDetail,
-    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+    canActivate: [authGuard],
   },
   {
     path: 'create-invoice',
     component: InvoiceWizardComponent,
-    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+    canActivate: [authGuard],
   },
   {
     path: 'invoices',
     component: InvoiceListComponent,
-    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+    canActivate: [authGuard],
   },
   {
     path: 'invoices/:id',
     component: InvoiceDetailComponent,
-    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
+    canActivate: [authGuard],
   },
 ];
