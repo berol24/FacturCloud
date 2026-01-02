@@ -271,7 +271,7 @@ export class InvoiceWizardComponent {
   onInvoiceSaved() {
     // After saving, navigate to list
     setTimeout(() => {
-      this.router.navigate(['/']);
+      this.router.navigate(['/invoices']);
     }, 1500);
   }
 }

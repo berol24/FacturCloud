@@ -64,8 +64,11 @@ export class AuthService {
     try {
       // Décoder le token JWT (format: header.payload.signature)
       const payload = JSON.parse(atob(token.split('.')[1]));
+      console.log('🔍 Token payload:', payload);
       // Le clientId peut être dans différentes propriétés selon votre backend
-      return payload.clientId || payload.client_id || payload.sub || null;
+      const clientId = payload.clientId || payload.clients?.[0]?.clientId || payload.client_id || payload.sub || null;
+      console.log('🔍 ClientId extracted:', clientId);
+      return clientId;
     } catch (error) {
       console.error('Error decoding token:', error);
       return null;

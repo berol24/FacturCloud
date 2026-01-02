@@ -155,17 +155,17 @@
             </small>
           </div>
 
-          <!-- EMAIL -->
+          <!-- EMAIL CLIENT -->
           <div class="input-group">
             <label>Email <span class="required">*</span></label>
             <input
               type="email"
-              name="email"
+              name="emailClient"
               placeholder="contact@société.com"
-              [(ngModel)]="client.email"
+              [(ngModel)]="client.emailClient"
               required
             />
-            <small class="error" *ngIf="client.email && !isValidEmail(client.email)">
+            <small class="error" *ngIf="client.emailClient && !isValidEmail(client.emailClient)">
               Email invalide
             </small>
           </div>

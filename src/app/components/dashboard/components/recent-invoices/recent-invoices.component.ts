@@ -43,9 +43,9 @@ import { Invoice } from '../../../../models/dashboard.models';
               <td class="amount">{{ invoice.totalHT.toFixed(2) }} €</td>
               <td class="amount-ttc">{{ invoice.totalTTC.toFixed(2) }} €</td>
               <td class="actions">
-                <button class="btn-icon" title="Voir">👁️</button>
-                <button class="btn-icon" title="Éditer">✏️</button>
-                <button class="btn-icon" title="PDF">📄</button>
+                <button class="btn-icon" (click)="viewInvoice.emit(invoice.id)" title="Voir">👁️</button>
+                <button class="btn-icon" (click)="editInvoice.emit(invoice.id)" title="Éditer">✏️</button>
+                <button class="btn-icon" (click)="downloadPdf.emit(invoice.id)" title="PDF">📄</button>
               </td>
             </tr>
           </tbody>
@@ -59,6 +59,9 @@ export class RecentInvoicesComponent implements OnChanges {
   @Input() invoices: Invoice[] = [];
   @Input() showingAll: boolean = false;
   @Output() viewAll = new EventEmitter<void>();
+  @Output() viewInvoice = new EventEmitter<number>();
+  @Output() editInvoice = new EventEmitter<number>();
+  @Output() downloadPdf = new EventEmitter<number>();
 
   ngOnChanges(changes: SimpleChanges): void {
     console.log('📄 RecentInvoices received data:', this.invoices.length, 'invoices');

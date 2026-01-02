@@ -1,5 +1,5 @@
 import { Component, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -792,7 +792,8 @@ export class InvoiceDetailComponent implements OnInit {
     private svc: InvoiceService,
     private router: Router,
     private siretService: SiretService,
-    private http: HttpClient
+    private http: HttpClient,
+    private location: Location
   ) {}
 
   async ngOnInit() {
@@ -883,7 +884,7 @@ export class InvoiceDetailComponent implements OnInit {
   }
 
   goBack() {
-    this.router.navigate(['/invoices']);
+    this.location.back();
   }
 
   async onFinalize() {
@@ -1504,7 +1505,7 @@ export class InvoiceDetailComponent implements OnInit {
     this.isLoading.set(true);
     try {
       await this.svc.deleteInvoice(this.invoice.id);
-      this.router.navigate(['/']);
+      this.router.navigate(['/invoices']);
     } catch (e: any) {
       this.errorMessage.set(`Erreur lors de la suppression: ${e.message || e}`);
     } finally {

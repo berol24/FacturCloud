@@ -69,6 +69,9 @@
       [invoices]="recentInvoices"
       [showingAll]="showingAllInvoices"
       (viewAll)="toggleInvoicesView()"
+      (viewInvoice)="onViewInvoice($event)"
+      (editInvoice)="onEditInvoice($event)"
+      (downloadPdf)="onDownloadPdf($event)"
     />
 
     <!-- No Data Message -->

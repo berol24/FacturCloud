@@ -3,13 +3,13 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map, tap, catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
+import { AuthService } from './auth.service';
 import {
   DashboardStats,
   Invoice,
   MonthlyRevenue,
   InvoiceStateBreakdown,
 } from '../models/dashboard.models';
-import { AuthService } from './auth.service';
 
 interface DashboardResponse {
   stats: {
@@ -42,7 +42,9 @@ export class DashboardService {
   private apiUrl = 'http://localhost:3000/dashboard';
   private authService = inject(AuthService);
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    console.log('📍 DashboardService initialized');
+  }
 
   /**
    * Retourne les headers avec le token JWT
@@ -69,6 +71,7 @@ export class DashboardService {
   /**
    * Récupère les données du dashboard
    * ✅ Pas de cache - toujours faire un appel frais avec le token actuel
+   * ✅ Le filtrage par client est fait côté backend via le token JWT
    */
   private getDashboard(): Observable<DashboardResponse> {
     const url = `${this.apiUrl}?limit=5`;
@@ -206,5 +209,4 @@ export class DashboardService {
       devise: inv.devise,
     }));
   }
-
 }
