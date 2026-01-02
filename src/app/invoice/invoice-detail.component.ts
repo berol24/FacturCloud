@@ -31,15 +31,18 @@ import { SiretService } from './siret.service';
           </div>
         </div>
 
-        <div class="detail-actions" style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
-          <button *ngIf="invoice?.etat === 'brouillon' && !editMode()" class="btn" (click)="startEdit()">Modifier</button>
-          <button *ngIf="editMode()" class="btn" (click)="saveEdit()">Enregistrer</button>
-          <button *ngIf="editMode()" class="btn-secondary" (click)="cancelEdit()">Annuler</button>
-          <button *ngIf="invoice?.etat !== 'publie' && !editMode()" class="btn-danger" (click)="onDelete()">Supprimer</button>
-          <button *ngIf="invoice?.etat !== 'finalise' && invoice?.etat !== 'publie'" class="btn" (click)="onFinalize()">Finaliser</button>
-          <button *ngIf="invoice?.etat === 'finalise'" class="btn" (click)="onPublish()">Publier</button>
-          <button *ngIf="invoice?.etat === 'publie'" class="btn" (click)="onDownloadPdf()">Télécharger PDF</button>
-          <div *ngIf="invoice?.etat === 'publie'" style="margin-left:8px;color:var(--muted)">Facture publiée — immuable</div>
+        <div class="detail-actions" style="display:flex;gap:12px;margin-bottom:24px;align-items:center;flex-wrap:wrap;padding:16px;background:#1a1a1a;border-radius:8px;border:2px solid #333333;">
+          <button *ngIf="invoice?.etat === 'brouillon' && !editMode()" class="btn" (click)="startEdit()" style="min-width:120px;padding:12px 24px;font-weight:600;">Modifier</button>
+          <button *ngIf="editMode()" class="btn" (click)="saveEdit()" [disabled]="isLoading()" style="min-width:120px;padding:12px 24px;font-weight:600;background:#ffffff;color:#1a1a1a;">
+            <span *ngIf="!isLoading()">Enregistrer</span>
+            <span *ngIf="isLoading()">Enregistrement...</span>
+          </button>
+          <button *ngIf="editMode()" class="btn-secondary" (click)="cancelEdit()" [disabled]="isLoading()" style="min-width:120px;padding:12px 24px;font-weight:600;">Annuler</button>
+          <button *ngIf="invoice?.etat !== 'publie' && !editMode()" class="btn-danger" (click)="onDelete()" style="min-width:120px;padding:12px 24px;font-weight:600;">Supprimer</button>
+          <button *ngIf="invoice?.etat !== 'finalise' && invoice?.etat !== 'publie' && !editMode()" class="btn" (click)="onFinalize()" style="min-width:120px;padding:12px 24px;font-weight:600;">Finaliser</button>
+          <button *ngIf="invoice?.etat === 'finalise' && !editMode()" class="btn" (click)="onPublish()" style="min-width:120px;padding:12px 24px;font-weight:600;">Publier</button>
+          <button *ngIf="invoice?.etat === 'publie' && !editMode()" class="btn" (click)="onDownloadPdf()" style="min-width:120px;padding:12px 24px;font-weight:600;">Télécharger PDF</button>
+          <div *ngIf="invoice?.etat === 'publie'" style="margin-left:8px;color:#888;font-size:14px;font-weight:500;">Facture publiée — immuable</div>
         </div>
 
         <!-- Layout avec preview à côté en mode édition -->
@@ -105,8 +108,8 @@ import { SiretService } from './siret.service';
         </div>
 
         <!-- Mode édition avec preview à côté -->
-        <div *ngIf="editMode()" class="edit-content">
-          <div class="edit-form-section">
+        <div *ngIf="editMode()" class="edit-content" style="display:grid;grid-template-columns:1fr 400px;gap:24px;align-items:start;">
+          <div class="edit-form-section" style="display:flex;flex-direction:column;gap:24px;">
             <!-- Informations Émetteur (Client) -->
             <div class="detail-section" style="margin-bottom: 24px;">
               <h3 style="color: #ffffff;">Émetteur (Votre entreprise)</h3>
@@ -1457,8 +1460,12 @@ export class InvoiceDetailComponent implements OnInit {
     console.log('[SAVE] 📤 Envoi au backend:', JSON.stringify(dto, null, 2));
     
     try {
+      // S'assurer que l'ID est au bon format (string pour l'URL)
+      const invoiceId = String(this.invoice.id);
+      console.log('[SAVE] 📤 Envoi de la mise à jour pour facture ID:', invoiceId);
+      
       // Envoyer la mise à jour au backend
-      const result = await this.svc.updateInvoice(this.invoice.id, dto);
+      const result = await this.svc.updateInvoice(invoiceId, dto);
       console.log('[SAVE] ✅ Réponse du backend reçue');
       console.log('[SAVE] 📊 Données retournées:', {
         id: result?.id,
@@ -1466,11 +1473,11 @@ export class InvoiceDetailComponent implements OnInit {
       });
       
       // Attendre un peu pour s'assurer que la DB est à jour
-      await new Promise(resolve => setTimeout(resolve, 150));
+      await new Promise(resolve => setTimeout(resolve, 300));
       
       // Recharger COMPLÈTEMENT la facture depuis le serveur
       console.log('[SAVE] 🔄 Rechargement complet depuis le serveur...');
-      await this.loadInvoiceData(String(this.invoice.id));
+      await this.loadInvoiceData(invoiceId);
       
       // Désactiver le mode édition
       this.editMode.set(false);
@@ -1479,9 +1486,14 @@ export class InvoiceDetailComponent implements OnInit {
       console.log('[SAVE] 🎉 Sauvegarde terminée avec succès!');
       console.log('[SAVE] ✅ Facture affichée avec', (this.invoice?.factureArticles || []).length, 'lignes');
       
+      // Afficher un message de succès
+      alert('✅ Facture enregistrée avec succès !');
+      
     } catch (e: any) {
       console.error('[SAVE] ❌ Erreur lors de la sauvegarde:', e);
-      this.errorMessage.set(`Erreur lors de la sauvegarde: ${e.message || e}`);
+      const errorMsg = e?.error?.message || e?.message || String(e);
+      this.errorMessage.set(`Erreur lors de la sauvegarde: ${errorMsg}`);
+      alert(`❌ Erreur lors de la sauvegarde: ${errorMsg}`);
     } finally {
       this.isLoading.set(false);
     }

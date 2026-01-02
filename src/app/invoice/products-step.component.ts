@@ -148,7 +148,7 @@ import { InvoiceService } from './invoice.service';
       margin: 0 0 8px 0;
       font-size: 24px;
       font-weight: 700;
-      color: var(--accent);
+      color: #ffffff;
     }
 
     .step-description {
@@ -170,16 +170,17 @@ import { InvoiceService } from './invoice.service';
     }
 
     .product-item {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 24px;
       transition: all 0.2s ease;
+      position: relative;
     }
 
     .product-item:hover {
-      border-color: var(--border);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      border-color: #ffffff;
+      box-shadow: 0 2px 12px rgba(255, 255, 255, 0.1);
     }
 
     .product-header {
@@ -190,27 +191,27 @@ import { InvoiceService } from './invoice.service';
     }
 
     .product-number {
-      width: 32px;
-      height: 32px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
-      background: var(--card);
-      border: 2px solid var(--border);
+      background: #2a2a2a;
+      border: 2px solid #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 600;
-      font-size: 14px;
-      color: var(--accent);
+      font-weight: 700;
+      font-size: 18px;
+      color: #ffffff;
     }
 
     .btn-remove {
-      width: 32px;
-      height: 32px;
+      width: 36px;
+      height: 36px;
       padding: 0;
       border-radius: 50%;
       background: transparent;
-      border: 2px solid var(--border);
-      color: var(--muted);
+      border: 2px solid #ffffff;
+      color: #ffffff;
       font-size: 24px;
       line-height: 1;
       display: flex;
@@ -221,9 +222,9 @@ import { InvoiceService } from './invoice.service';
     }
 
     .btn-remove:hover:not(:disabled) {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: var(--accent);
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #000000;
       transform: scale(1.1);
     }
 
@@ -235,13 +236,14 @@ import { InvoiceService } from './invoice.service';
     .product-fields {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 20px;
     }
 
     .form-group {
       display: flex;
       flex-direction: column;
       gap: 8px;
+      min-width: 0;
     }
 
     .form-group.full-width {
@@ -251,28 +253,72 @@ import { InvoiceService } from './invoice.service';
     .form-row {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
+      gap: 20px;
+      align-items: end;
     }
 
     .form-group label {
       font-weight: 500;
       font-size: 14px;
+      color: #ffffff;
       display: flex;
       align-items: center;
       gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
+    }
+
+    input:hover {
+      border-color: #3a3a3a;
+    }
+
+    input::placeholder {
+      color: #666666;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
 
     .required {
-      color: var(--danger);
+      color: #ffffff;
     }
 
     .error-message {
       font-size: 12px;
-      color: var(--danger);
+      color: #ffffff;
+      margin-top: 4px;
+      padding: 6px 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
     }
 
     input.error {
-      border-color: var(--danger);
+      border-color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
     }
 
     .total-col {
@@ -281,14 +327,15 @@ import { InvoiceService } from './invoice.service';
 
     .total-display {
       padding: 12px 16px;
-      background: var(--card);
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+      border-radius: 8px;
       font-weight: 600;
       font-size: 16px;
-      color: var(--accent);
+      color: #ffffff;
       text-align: right;
-      min-width: 120px;
+      min-width: 140px;
+      font-variant-numeric: tabular-nums;
     }
 
     .add-product {
@@ -298,25 +345,31 @@ import { InvoiceService } from './invoice.service';
 
     .btn-add {
       background: transparent;
-      border: 2px dashed var(--border);
-      color: var(--accent);
-      padding: 12px 24px;
+      border: 2px dashed #ffffff;
+      color: #ffffff;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 14px;
       transition: all 0.2s ease;
+      cursor: pointer;
     }
 
     .btn-add:hover {
-      border-color: var(--accent);
-      background: var(--card-hover);
+      border-color: #ffffff;
+      background: #ffffff;
+      color: #000000;
+      border-style: solid;
     }
 
     .products-summary {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
     }
 
     .summary-row {
@@ -324,34 +377,85 @@ import { InvoiceService } from './invoice.service';
       justify-content: space-between;
       align-items: center;
       font-size: 14px;
+      color: #ffffff;
     }
 
     .summary-row.total {
-      padding-top: 12px;
-      border-top: 2px solid var(--border);
-      font-size: 18px;
+      padding-top: 16px;
+      border-top: 2px solid #ffffff;
+      font-size: 20px;
       font-weight: 700;
     }
 
     .summary-row strong {
-      font-weight: 600;
-      color: var(--accent);
+      font-weight: 700;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
     }
 
     .form-actions {
       display: flex;
       justify-content: space-between;
       gap: 16px;
-      margin-top: 8px;
+      margin-top: 24px;
     }
 
     .form-actions button {
       flex: 1;
+      padding: 14px 24px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .form-actions .btn-primary {
+      background: #ffffff;
+      color: #000000;
+      border: 1px solid #ffffff;
+    }
+
+    .form-actions .btn-primary:hover:not(:disabled) {
+      background: #000000;
+      color: #ffffff;
+      border-color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2);
+    }
+
+    .form-actions .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .form-actions .btn-secondary {
+      background: #1a1a1a;
+      color: #ffffff;
+      border: 1px solid #ffffff;
+    }
+
+    .form-actions .btn-secondary:hover {
+      background: #2a2a2a;
+      border-color: #ffffff;
     }
 
     @media (min-width: 768px) {
       .form-row {
-        grid-template-columns: 100px 150px 1fr;
+        grid-template-columns: 120px 180px 1fr;
+        gap: 20px;
+      }
+
+      .total-display {
+        min-width: 160px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .form-row {
+        grid-template-columns: 140px 200px 1fr;
       }
     }
   `]

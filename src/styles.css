@@ -13,13 +13,13 @@
   --text-secondary: #cccccc;
   --muted: #888888;
   
-  /* Couleurs d'accent */
-  --accent: #007bff;
-  --accent-hover: #0056b3;
-  --success: #28a745;
-  --danger: #dc3545;
-  --warning: #ffc107;
-  --info: #17a2b8;
+  /* Couleurs d'accent - Noir et blanc */
+  --accent: #ffffff;
+  --accent-hover: #cccccc;
+  --success: #888888;
+  --danger: #ffffff;
+  --warning: #888888;
+  --info: #ffffff;
   
   /* Couleurs de papier (pour preview) */
   --paper: #ffffff;
@@ -72,11 +72,13 @@ body {
 
 .btn-primary {
   background: var(--accent);
-  color: var(--paper);
+  color: var(--paper-text);
+  border: 1px solid var(--accent);
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--paper-text);
+  color: var(--accent);
   transform: translateY(-1px);
   box-shadow: var(--shadow);
 }
@@ -96,15 +98,19 @@ body {
 .btn-secondary:hover {
   background: var(--bg-secondary);
   border-color: var(--accent);
+  color: var(--accent);
 }
 
 .btn-link {
   background: transparent;
   color: var(--accent);
-  padding: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
 }
 
 .btn-link:hover {
-  color: var(--accent-hover);
-  text-decoration: underline;
+  background: var(--accent);
+  color: var(--paper-text);
+  text-decoration: none;
 }

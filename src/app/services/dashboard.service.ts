@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject } from 'rxjs';
-import { map, shareReplay, tap, catchError } from 'rxjs/operators';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { map, tap, catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { AuthService } from './auth.service';
 import {
@@ -40,68 +40,64 @@ interface DashboardResponse {
 })
 export class DashboardService {
   private apiUrl = 'http://localhost:3000/dashboard';
-  private clientId: number | null = null;
+  private authService = inject(AuthService);
 
-  // Cache de la réponse dashboard avec shareReplay
-  private dashboard$: Observable<DashboardResponse> | null = null;
-
-  // Subject pour forcer le rechargement si nécessaire
-  private refreshSubject = new BehaviorSubject<void>(undefined);
-
-  constructor(private http: HttpClient, private authService: AuthService) {
-    // Récupérer le clientId depuis le token
-    this.clientId = this.authService.getFirstClientId();
-    console.log('📍 DashboardService initialized with clientId:', this.clientId);
+  constructor(private http: HttpClient) {
+    console.log('📍 DashboardService initialized');
   }
 
   /**
-   * Initialise ou retourne le cache du dashboard
+   * Retourne les headers avec le token JWT
+   */
+  private getHeaders(): HttpHeaders {
+    const token = this.authService.getToken();
+    const isLoggedIn = this.authService.isLoggedIn();
+    const userInfo = this.authService.getUserInfo();
+    
+    console.log('🔐 [Dashboard Headers] Token:', token ? `${token.substring(0, 20)}...` : 'ABSENT');
+    console.log('🔐 [Dashboard Headers] isLoggedIn:', isLoggedIn);
+    console.log('🔐 [Dashboard Headers] userInfo:', userInfo);
+    
+    if (!token) {
+      console.warn('⚠️ [Dashboard] Pas de token ! Les données ne seront pas filtrées.');
+    }
+    
+    return new HttpHeaders({
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    });
+  }
+
+  /**
+   * Récupère les données du dashboard
+   * ✅ Pas de cache - toujours faire un appel frais avec le token actuel
+   * ✅ Le filtrage par client est fait côté backend via le token JWT
    */
   private getDashboard(): Observable<DashboardResponse> {
-    if (!this.clientId) {
-      console.error('❌ No clientId available');
-      return of({
-        stats: {
-          draftInvoices: 0,
-          publishedInvoices: 0,
-          totalClientsCount: 0,
-          unpaidInvoices: 0,
-          monthlyTotal: 0,
-        },
-        recentInvoices: [],
-        monthlyRevenue: [],
-        invoiceStateBreakdown: [],
-      });
-    }
+    const url = `${this.apiUrl}?limit=5`;
+    console.log('📡 [Dashboard] Appel API:', url);
 
-    if (!this.dashboard$) {
-      const url = `${this.apiUrl}?clientId=${this.clientId}&limit=5`;
-
-      this.dashboard$ = this.http.get<DashboardResponse>(url).pipe(
-        tap(response => {
-          console.log('🔄 Dashboard data fetched from API:', response);
-        }),
-        catchError(error => {
-          console.error('❌ Error fetching dashboard data:', error);
-          // Retourner des données vides en cas d'erreur
-          return of({
-            stats: {
-              draftInvoices: 0,
-              publishedInvoices: 0,
-              totalClientsCount: 0,
-              unpaidInvoices: 0,
-              monthlyTotal: 0,
-            },
-            recentInvoices: [],
-            monthlyRevenue: [],
-            invoiceStateBreakdown: [],
-          });
-        }),
-        shareReplay({ bufferSize: 1, refCount: true })
-      );
-    }
-
-    return this.dashboard$;
+    return this.http.get<DashboardResponse>(url, { headers: this.getHeaders() }).pipe(
+      tap(response => {
+        console.log('🔄 Dashboard data fetched from API:', response);
+      }),
+      catchError(error => {
+        console.error('❌ Error fetching dashboard data:', error);
+        // Retourner des données vides en cas d'erreur
+        return of({
+          stats: {
+            draftInvoices: 0,
+            publishedInvoices: 0,
+            totalClientsCount: 0,
+            unpaidInvoices: 0,
+            monthlyTotal: 0,
+          },
+          recentInvoices: [],
+          monthlyRevenue: [],
+          invoiceStateBreakdown: [],
+        });
+      })
+    );
   }
 
   /**
@@ -160,27 +156,20 @@ export class DashboardService {
   }
 
   /**
-   * Force le rechargement des données du dashboard
-   */
-  refreshDashboard(): void {
-    console.log('🔄 Refreshing dashboard data...');
-    this.dashboard$ = null;
-    this.refreshSubject.next();
-  }
-
-  /**
    * Méthode privée pour faire un appel HTTP avec une limite spécifique
+   * Le filtrage par client est fait côté backend via le token JWT
    */
   private fetchInvoices(limit?: number): Observable<Invoice[]> {
-    let url = `${this.apiUrl}?clientId=${this.clientId}`;
+    // ✅ Ne plus envoyer clientId - le backend filtre via le token JWT
+    let url = this.apiUrl;
     if (typeof limit === 'number') {
-      url += `&limit=${limit}`;
+      url += `?limit=${limit}`;
     }
 
     console.log(`📡 Fetching invoices from API with limit: ${limit}`);
     console.log(`📡 URL: ${url}`);
 
-    return this.http.get<DashboardResponse>(url).pipe(
+    return this.http.get<DashboardResponse>(url, { headers: this.getHeaders() }).pipe(
       tap(response => {
         console.log(`📥 Raw response from API:`, response);
         console.log(`📥 Number of invoices in response: ${response.recentInvoices?.length || 0}`);
@@ -219,22 +208,5 @@ export class DashboardService {
       totalTVA: inv.totalTVA,
       devise: inv.devise,
     }));
-  }
-
-  /**
-   * Change le client actif et force le rechargement
-   */
-  setClientId(clientId: number): void {
-    if (this.clientId !== clientId) {
-      this.clientId = clientId;
-      this.refreshDashboard();
-    }
-  }
-
-  /**
-   * Retourne l'ID du client actif
-   */
-  getClientId(): number | null {
-    return this.clientId;
   }
 }
