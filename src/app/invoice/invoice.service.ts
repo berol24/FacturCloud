@@ -139,7 +139,9 @@ export class InvoiceService {
         prix_unitaire: String(p.unitPrice || 0),
         tva: String(p.tva || 20),
         total_ligne_ht: String((p.qty || 0) * (p.unitPrice || 0)),
-        total_ligne_ttc: String((p.qty || 0) * (p.unitPrice || 0) * (1 + (p.tva || 20) / 100))
+        total_ligne_ttc: String((p.qty || 0) * (p.unitPrice || 0) * (1 + (p.tva || 20) / 100)),
+        // Inclure articleId si présent (pour lier au catalogue d'articles)
+        articleId: p.articleId || (p.id && !isNaN(Number(p.id)) ? Number(p.id) : undefined)
       }))
     };
 
@@ -311,10 +313,68 @@ export class InvoiceService {
       const response = await firstValueFrom(
         this.http.delete<any>(url, { headers: this.getHeaders() })
       );
-      console.log('[InvoiceService] Ô£à Facture supprim├®e:', response);
+      console.log('[InvoiceService] ✅ Facture supprimée:', response);
       return response;
     } catch (error: any) {
-      console.error('[InvoiceService] ÔØî Erreur lors de la suppression:', error);
+      console.error('[InvoiceService] ❌ Erreur lors de la suppression:', error);
+      throw error;
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // MÉTHODES POUR LES CONDITIONS
+  // ═══════════════════════════════════════════════════════════════
+
+  async getConditions(invoiceId: string): Promise<any[]> {
+    const API_BASE = this.getApiBase();
+    const url = `${API_BASE}/invoices/${invoiceId}/conditions`;
+    try {
+      console.log('[InvoiceService] 📥 Récupération des conditions pour facture:', invoiceId);
+      const response = await firstValueFrom(
+        this.http.get<any[]>(url, { headers: this.getHeaders() })
+      );
+      console.log('[InvoiceService] 📦 Réponse brute des conditions:', response);
+      const conditions = Array.isArray(response) ? response : [];
+      console.log('[InvoiceService] ✅ Conditions normalisées:', conditions.length, conditions);
+      return conditions;
+    } catch (error: any) {
+      console.error('[InvoiceService] ❌ Erreur lors de la récupération des conditions:', error);
+      console.error('[InvoiceService] Détails erreur:', {
+        status: error.status,
+        statusText: error.statusText,
+        message: error.message,
+        error: error.error
+      });
+      return [];
+    }
+  }
+
+  async addCondition(invoiceId: string, description: string): Promise<any> {
+    const API_BASE = this.getApiBase();
+    const url = `${API_BASE}/invoices/${invoiceId}/conditions`;
+    try {
+      const response = await firstValueFrom(
+        this.http.post<any>(url, { description }, { headers: this.getHeaders() })
+      );
+      console.log('[InvoiceService] ✅ Condition ajoutée:', response);
+      return response;
+    } catch (error: any) {
+      console.error('[InvoiceService] ❌ Erreur lors de l\'ajout de la condition:', error);
+      throw error;
+    }
+  }
+
+  async deleteCondition(invoiceId: string, conditionId: number): Promise<any> {
+    const API_BASE = this.getApiBase();
+    const url = `${API_BASE}/invoices/${invoiceId}/conditions/${conditionId}`;
+    try {
+      const response = await firstValueFrom(
+        this.http.delete<any>(url, { headers: this.getHeaders() })
+      );
+      console.log('[InvoiceService] ✅ Condition supprimée:', response);
+      return response;
+    } catch (error: any) {
+      console.error('[InvoiceService] ❌ Erreur lors de la suppression de la condition:', error);
       throw error;
     }
   }

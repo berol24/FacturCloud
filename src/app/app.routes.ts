@@ -9,6 +9,7 @@ import { CreateClient } from './pages/create-client/create-client';
 import { InvoiceWizardComponent } from './invoice/invoice-wizard.component';
 import { InvoiceListComponent } from './invoice/invoice-list.component';
 import { InvoiceDetailComponent } from './invoice/invoice-detail.component';
+import { ArticlesComponent } from './pages/articles/articles.component';
 import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
@@ -62,6 +63,11 @@ export const routes: Routes = [
   {
     path: 'invoices/:id',
     component: InvoiceDetailComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'articles',
+    component: ArticlesComponent,
     canActivate: [authGuard],
   },
 ];

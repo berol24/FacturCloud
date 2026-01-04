@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -89,6 +89,70 @@ import { SiretService } from './siret.service';
               <div class="info-row">
                 <span class="label">Moyen de paiement:</span>
                 <span class="value">{{ invoice.moyen_paiement || invoice.payment }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section Conditions -->
+          <div class="detail-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h3>Conditions de paiement et de livraison</h3>
+              <button *ngIf="invoice.etat !== 'publie'" class="btn" (click)="showAddConditionForm = !showAddConditionForm" style="min-width: 150px; padding: 10px 20px; font-weight: 600;">
+                {{ showAddConditionForm ? 'Annuler' : '+ Ajouter condition' }}
+              </button>
+            </div>
+            
+            <!-- Formulaire d'ajout de condition -->
+            <div *ngIf="showAddConditionForm" class="info-card" style="margin-bottom: 16px; padding: 20px; background: #1a1a1a; border: 2px solid #333; border-radius: 8px;">
+              <div class="form-group">
+                <label style="display: block; font-size: 14px; font-weight: 600; color: #ccc; margin-bottom: 8px;">
+                  Description de la condition
+                </label>
+                <textarea 
+                  [(ngModel)]="newConditionDescription" 
+                  placeholder="Ex: Paiement à 30 jours fin de mois. Escompte de 2% pour paiement anticipé."
+                  rows="3"
+                  style="width: 100%; padding: 12px; border: 2px solid #444; border-radius: 6px; background: #2a2a2a; color: #fff; font-size: 14px; font-family: inherit; resize: vertical;"
+                ></textarea>
+              </div>
+              <div style="display: flex; gap: 12px; margin-top: 16px;">
+                <button 
+                  class="btn" 
+                  (click)="addCondition()" 
+                  [disabled]="!newConditionDescription || newConditionDescription.trim().length === 0 || isLoadingCondition"
+                  style="min-width: 120px; padding: 12px 24px; font-weight: 600; background: #fff; color: #1a1a1a;">
+                  <span *ngIf="!isLoadingCondition">Enregistrer</span>
+                  <span *ngIf="isLoadingCondition">Enregistrement...</span>
+                </button>
+                <button 
+                  class="btn-secondary" 
+                  (click)="cancelAddCondition()"
+                  style="min-width: 120px; padding: 12px 24px; font-weight: 600;">
+                  Annuler
+                </button>
+              </div>
+            </div>
+
+            <!-- Liste des conditions -->
+            <div class="info-card">
+              <div *ngIf="conditions.length === 0 && !isLoadingCondition" class="info-row">
+                <span class="label" style="color: var(--muted); font-style: italic;">Aucune condition définie</span>
+              </div>
+              <div *ngIf="isLoadingCondition" class="info-row">
+                <span class="label" style="color: var(--muted); font-style: italic;">Chargement...</span>
+              </div>
+              <div *ngFor="let condition of conditions; trackBy: trackByConditionId" class="info-row" style="padding: 16px; border-bottom: 1px solid #333; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+                  <p style="margin: 0; color: #fff; font-size: 14px; line-height: 1.6; flex: 1; white-space: pre-wrap;">{{ condition.description }}</p>
+                  <button 
+                    *ngIf="invoice.etat !== 'publie'"
+                    class="btn-secondary" 
+                    (click)="deleteCondition(condition.id)"
+                    style="padding: 6px 12px; font-size: 12px; min-width: auto;"
+                    title="Supprimer cette condition">
+                    ×
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -786,15 +850,23 @@ export class InvoiceDetailComponent implements OnInit {
   editModel: any = null;
   clientSiretMessage = '';
   compteSiretMessage = '';
-
+  
+  // Variables pour les conditions
+  conditions: any[] = [];
+  showAddConditionForm = false;
+  newConditionDescription = '';
+  isLoadingCondition = false;
+  
   constructor(
     private route: ActivatedRoute,
     private svc: InvoiceService,
     private router: Router,
     private siretService: SiretService,
     private http: HttpClient,
-    private location: Location
-  ) {}
+    private location: Location,
+    private cdr: ChangeDetectorRef
+  ) {
+  }
 
   async ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
@@ -829,6 +901,12 @@ export class InvoiceDetailComponent implements OnInit {
           console.log('[LOAD] 🔄 Normalisation des articles depuis autres propriétés:', this.invoice.factureArticles.length, 'lignes');
         }
         
+        // Charger les conditions de la facture (après avoir chargé la facture)
+        if (this.invoice?.id) {
+          console.log('[LOAD] 📋 Chargement des conditions pour facture ID:', this.invoice.id);
+          await this.loadConditions();
+        }
+        
         // Normaliser chaque ligne pour s'assurer que toutes les propriétés sont présentes
         if (Array.isArray(this.invoice.factureArticles)) {
           this.invoice.factureArticles = this.invoice.factureArticles.map((a: any) => ({
@@ -853,6 +931,7 @@ export class InvoiceDetailComponent implements OnInit {
         // push invoice data into shared InvoiceService so other components (preview) show correct values
         const svcProducts = (this.invoice.factureArticles || this.invoice.products || []).map((a: any, idx: number) => ({
           id: String((a as any).article?.id || (a as any).id || `srv-${idx}`),
+          articleId: (a as any).article?.id ? Number((a as any).article.id) : ((a as any).articleId ? Number((a as any).articleId) : undefined),
           description: a.description || a.nom || '',
           qty: Number(a.quantite || a.qty || 1),
           unitPrice: Number(a.prix_unitaire || a.unitPrice || 0),
@@ -867,6 +946,7 @@ export class InvoiceDetailComponent implements OnInit {
         this.svc.recalcTotals();
         console.log('[LOAD] ✅ Service mis à jour avec les données de la facture');
       }
+      
       if (!this.invoice) {
         console.error('[LOAD] ❌ Aucune facture trouvée avec l\'ID', id);
         this.errorMessage.set(`Aucune facture trouvée avec l'ID ${id}`);
@@ -1040,6 +1120,7 @@ export class InvoiceDetailComponent implements OnInit {
       console.log('[CANCEL] 🔄 Restauration des valeurs originales de la facture');
       const svcProducts = (this.invoice.factureArticles || this.invoice.products || []).map((a: any, idx: number) => ({
         id: String((a as any).article?.id || (a as any).id || `srv-${idx}`),
+        articleId: (a as any).article?.id ? Number((a as any).article.id) : ((a as any).articleId ? Number((a as any).articleId) : undefined),
         description: a.description || a.nom || '',
         qty: Number(a.quantite || a.qty || 1),
         unitPrice: Number(a.prix_unitaire || a.unitPrice || 0),
@@ -1208,6 +1289,7 @@ export class InvoiceDetailComponent implements OnInit {
     // Mettre à jour les produits dans le service pour le preview
     const svcProducts = this.editModel.products.map((p: any, idx: number) => ({
       id: p.articleId ? String(p.articleId) : (p.id || `tmp-${idx}`),
+      articleId: p.articleId ? Number(p.articleId) : undefined,
       description: p.description || '',
       qty: Number(p.quantite || p.qty || 1),
       unitPrice: Number(p.prix_unitaire || p.unitPrice || 0),
@@ -1350,7 +1432,7 @@ export class InvoiceDetailComponent implements OnInit {
     this.updateServiceForPreview();
   }
 
-  buildSvcProducts(products?: any[]) {
+  buildSvcProducts(products?: any[]): any[] {
     const src = Array.isArray(products) ? products : (this.editModel?.products || this.invoice?.factureArticles || this.invoice?.products || []);
     if (!Array.isArray(src)) return [];
     return src.map((p: any, idx: number) => {
@@ -1368,63 +1450,72 @@ export class InvoiceDetailComponent implements OnInit {
     });
   }
 
-  async saveEdit() {
+  async saveEdit(): Promise<void> {
     if (!this.invoice?.id) {
       console.error('[SAVE] ❌ Pas de facture à sauvegarder');
+      return;
+    }
+    
+    if (!this.editModel) {
+      console.error('[SAVE] ❌ Pas de modèle d\'édition');
       return;
     }
     
     this.isLoading.set(true);
     this.errorMessage.set('');
     
+    // Stocker dans une variable locale pour éviter les erreurs TypeScript
+    const editModel = this.editModel;
+    const invoice = this.invoice;
+    
     // Recalculer les totaux avant de sauvegarder
     this.recalcEditTotals();
     
     console.log('[SAVE] 💾 Début de la sauvegarde');
     console.log('[SAVE] 📋 Modèle d\'édition:', {
-      nbProduits: (this.editModel.products || []).length,
-      total_ht: this.editModel.total_ht,
-      total_tva: this.editModel.total_tva,
-      total_ttc: this.editModel.total_ttc
+      nbProduits: (editModel.products || []).length,
+      total_ht: editModel.total_ht,
+      total_tva: editModel.total_tva,
+      total_ttc: editModel.total_ttc
     });
     
     // Préparer le DTO pour le backend
     const dto: any = {
-      total_ht: Number(this.editModel.total_ht || 0),
-      total_tva: Number(this.editModel.total_tva || 0),
-      total_ttc: Number(this.editModel.total_ttc || 0),
-      date_emission: this.invoice.date_emission || new Date().toISOString(),
-      moyen_paiement: this.editModel.moyen_paiement || '',
+      total_ht: Number(editModel.total_ht || 0),
+      total_tva: Number(editModel.total_tva || 0),
+      total_ttc: Number(editModel.total_ttc || 0),
+      date_emission: invoice?.date_emission || new Date().toISOString(),
+      moyen_paiement: editModel.moyen_paiement || '',
       // Informations client (émetteur)
       client: {
-        nom: this.editModel.client_nom || '',
-        siret: this.editModel.client_siret || '',
-        raison_sociale: this.editModel.client_raison_sociale || '',
-        adresse_ligne1: this.editModel.client_adresse_ligne1 || '',
-        adresse_ligne2: this.editModel.client_adresse_ligne2 || '',
-        code_postal: this.editModel.client_code_postal || '',
-        ville: this.editModel.client_ville || '',
-        pays: this.editModel.client_pays || 'France',
-        email: this.editModel.client_email || ''
+        nom: editModel.client_nom || '',
+        siret: editModel.client_siret || '',
+        raison_sociale: editModel.client_raison_sociale || '',
+        adresse_ligne1: editModel.client_adresse_ligne1 || '',
+        adresse_ligne2: editModel.client_adresse_ligne2 || '',
+        code_postal: editModel.client_code_postal || '',
+        ville: editModel.client_ville || '',
+        pays: editModel.client_pays || 'France',
+        email: editModel.client_email || ''
       },
       // Informations compte (destinataire)
       compte: {
-        destinataire_facture: this.editModel.compte_destinataire || '',
-        siret: this.editModel.compte_siret || '',
-        raison_sociale: this.editModel.compte_raison_sociale || '',
-        adresse_ligne1: this.editModel.compte_adresse_ligne1 || '',
-        adresse_ligne2: this.editModel.compte_adresse_ligne2 || '',
-        code_postal: this.editModel.compte_code_postal || '',
-        ville: this.editModel.compte_ville || '',
-        pays: this.editModel.compte_pays || 'France'
+        destinataire_facture: editModel.compte_destinataire || '',
+        siret: editModel.compte_siret || '',
+        raison_sociale: editModel.compte_raison_sociale || '',
+        adresse_ligne1: editModel.compte_adresse_ligne1 || '',
+        adresse_ligne2: editModel.compte_adresse_ligne2 || '',
+        code_postal: editModel.compte_code_postal || '',
+        ville: editModel.compte_ville || '',
+        pays: editModel.compte_pays || 'France'
       },
       // Compatibilité avec l'ancien format
-      clientName: this.editModel.compte_destinataire || this.editModel.clientName || ''
+      clientName: editModel.compte_destinataire || editModel.clientName || ''
     };
     
     // Préparer les articles avec factureArticleId et articleId
-    if (this.editModel.products && Array.isArray(this.editModel.products)) {
-      dto.articles = this.editModel.products.map((p: any) => {
+    if (editModel.products && Array.isArray(editModel.products)) {
+      dto.articles = editModel.products.map((p: any) => {
         const qty = Number(p.quantite) || 1;
         const price = Number(p.prix_unitaire) || 0;
         const tva = Number(p.tva) || 20;
@@ -1452,16 +1543,19 @@ export class InvoiceDetailComponent implements OnInit {
     }
     
     // Mettre à jour le client/compte si nécessaire
-    if (this.editModel.clientName) {
-      dto.clientName = this.editModel.clientName;
-      dto.compte = { destinataire_facture: this.editModel.clientName };
+    if (editModel.clientName) {
+      dto.clientName = editModel.clientName;
+      dto.compte = { destinataire_facture: editModel.clientName };
     }
     
     console.log('[SAVE] 📤 Envoi au backend:', JSON.stringify(dto, null, 2));
     
     try {
       // S'assurer que l'ID est au bon format (string pour l'URL)
-      const invoiceId = String(this.invoice.id);
+      const invoiceId = String(invoice?.id);
+      if (!invoiceId || invoiceId === 'undefined') {
+        throw new Error('ID de facture invalide');
+      }
       console.log('[SAVE] 📤 Envoi de la mise à jour pour facture ID:', invoiceId);
       
       // Envoyer la mise à jour au backend
@@ -1478,6 +1572,9 @@ export class InvoiceDetailComponent implements OnInit {
       // Recharger COMPLÈTEMENT la facture depuis le serveur
       console.log('[SAVE] 🔄 Rechargement complet depuis le serveur...');
       await this.loadInvoiceData(invoiceId);
+      
+      // Recharger les conditions
+      await this.loadConditions();
       
       // Désactiver le mode édition
       this.editMode.set(false);
@@ -1499,21 +1596,24 @@ export class InvoiceDetailComponent implements OnInit {
     }
   }
 
-  async onDelete() {
+  async onDelete(): Promise<void> {
     if (!this.invoice?.id) return;
     if (!confirm('Confirmez la suppression de cette facture ? Cette action est irréversible.')) return;
+    const invoiceId = this.invoice.id;
     this.isLoading.set(true);
     try {
-      await this.svc.deleteInvoice(this.invoice.id);
-      this.router.navigate(['/invoices']);
+      await this.svc.deleteInvoice(invoiceId);
+      if (this.router) {
+        this.router.navigate(['/invoices']);
+      }
     } catch (e: any) {
-      this.errorMessage.set(`Erreur lors de la suppression: ${e.message || e}`);
+      this.errorMessage.set(`Erreur lors de la suppression: ${e?.message || String(e)}`);
     } finally {
       this.isLoading.set(false);
     }
   }
 
-  formatDate(date: string | Date): string {
+  formatDate(date: string | Date | null | undefined): string {
     if (!date) return 'N/A';
     const d = new Date(date);
     return d.toLocaleDateString('fr-FR', {
@@ -1537,6 +1637,119 @@ export class InvoiceDetailComponent implements OnInit {
     return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
   }
 
+  // ═══════════════════════════════════════════════════════════════
+  // MÉTHODES POUR LES CONDITIONS
+  // ═══════════════════════════════════════════════════════════════
+
+  async loadConditions(): Promise<void> {
+    if (!this.invoice?.id) {
+      console.log('[CONDITIONS] ⚠️ Pas d\'ID de facture, impossible de charger les conditions');
+      this.conditions = [];
+      if (this.cdr) {
+        this.cdr.detectChanges();
+      }
+      return;
+    }
+    
+    const invoiceId = this.invoice.id;
+    try {
+      console.log('[CONDITIONS] 📥 Chargement des conditions pour facture:', invoiceId);
+      const loadedConditions = await this.svc.getConditions(String(invoiceId));
+      console.log('[CONDITIONS] 📦 Conditions reçues du service:', loadedConditions);
+      
+      // S'assurer que c'est un tableau
+      this.conditions = Array.isArray(loadedConditions) ? loadedConditions : [];
+      console.log('[CONDITIONS] ✅ Conditions chargées:', this.conditions.length, this.conditions);
+      
+      // Forcer la mise à jour de la vue
+      if (this.cdr) {
+        this.cdr.detectChanges();
+      }
+    } catch (error: any) {
+      console.error('[CONDITIONS] ❌ Erreur lors du chargement:', error);
+      this.conditions = [];
+      if (this.cdr) {
+        this.cdr.detectChanges();
+      }
+    }
+  }
+
+  async addCondition(): Promise<void> {
+    if (!this.invoice?.id) {
+      alert('❌ Erreur: Facture introuvable');
+      return;
+    }
+    
+    if (!this.newConditionDescription || this.newConditionDescription.trim().length === 0) {
+      alert('❌ Veuillez saisir une description');
+      return;
+    }
+
+    const invoiceId = this.invoice.id;
+    const description = this.newConditionDescription;
+    this.isLoadingCondition = true;
+    const descriptionToSave = description.trim();
+    
+    try {
+      console.log('[CONDITIONS] 💾 Ajout de condition:', descriptionToSave);
+      await this.svc.addCondition(String(invoiceId), descriptionToSave);
+      console.log('[CONDITIONS] ✅ Condition ajoutée avec succès');
+      
+      // Réinitialiser le formulaire AVANT de recharger
+      this.newConditionDescription = '';
+      this.showAddConditionForm = false;
+      
+      // Attendre un peu pour que la DB soit à jour
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      // Recharger les conditions
+      await this.loadConditions();
+      
+      // Forcer la mise à jour de la vue
+      if (this.cdr) {
+        this.cdr.detectChanges();
+      }
+      
+      alert('✅ Condition ajoutée avec succès !');
+    } catch (error: any) {
+      console.error('[CONDITIONS] ❌ Erreur lors de l\'ajout:', error);
+      const errorMsg = error?.error?.message || error?.message || String(error);
+      alert(`❌ Erreur lors de l'ajout de la condition: ${errorMsg}`);
+    } finally {
+      // S'assurer que isLoadingCondition est toujours remis à false
+      this.isLoadingCondition = false;
+      console.log('[CONDITIONS] 🔄 isLoadingCondition remis à false');
+      // Forcer la mise à jour de la vue même en cas d'erreur
+      if (this.cdr) {
+        this.cdr.detectChanges();
+      }
+    }
+  }
+
+  cancelAddCondition(): void {
+    this.showAddConditionForm = false;
+    this.newConditionDescription = '';
+  }
+
+  async deleteCondition(conditionId: number): Promise<void> {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cette condition ?')) {
+      return;
+    }
+
+    if (!this.invoice?.id) return;
+
+    const invoiceId = this.invoice.id;
+    try {
+      await this.svc.deleteCondition(String(invoiceId), conditionId);
+      // Recharger les conditions
+      await this.loadConditions();
+      alert('✅ Condition supprimée !');
+    } catch (error: any) {
+      console.error('[CONDITIONS] ❌ Erreur lors de la suppression:', error);
+      alert(`❌ Erreur lors de la suppression: ${error?.message || String(error)}`);
+    }
+  }
+
   trackByProductId(index: number, item: any): any {
     return item.id || item.factureArticleId || index;
   }
@@ -1544,5 +1757,9 @@ export class InvoiceDetailComponent implements OnInit {
   trackByFactureArticleId(index: number, item: any): any {
     // Utiliser l'ID de la ligne factureArticle pour un suivi fiable
     return item.id || item.factureArticleId || `fa-${index}`;
+  }
+
+  trackByConditionId(index: number, item: any): any {
+    return item.id || `condition-${index}`;
   }
 }
