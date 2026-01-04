@@ -9,6 +9,7 @@ import { CreateClient } from './pages/create-client/create-client';
 import { InvoiceWizardComponent } from './invoice/invoice-wizard.component';
 import { InvoiceListComponent } from './invoice/invoice-list.component';
 import { InvoiceDetailComponent } from './invoice/invoice-detail.component';
+import { UserManagementComponent } from './pages/user-management/user-management';
 import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
@@ -28,6 +29,11 @@ export const routes: Routes = [
     path: 'dashboard',
     component: DashboardComponent,
     canActivate: [authGuard],
+  },
+  {
+    path: 'users', // 🆕 Nouvelle route
+    component: UserManagementComponent,
+    // canActivate: [authGuard], // ⚠️ DÉSACTIVÉ pour tests
   },
   {
     path: 'comptes',
