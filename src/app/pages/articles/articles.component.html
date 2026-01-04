@@ -1,0 +1,197 @@
+<div class="articles-container">
+  <!-- Header -->
+  <div class="header">
+    <button class="btn-back" (click)="goBack()">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      Retour
+    </button>
+    <div class="header-content">
+      <h1> Gestion des Articles</h1>
+      <p class="subtitle">Gérez vos articles et consultez l'historique des modifications</p>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button 
+      class="tab" 
+      [class.active]="activeTab === 'articles'" 
+      (click)="switchTab('articles')">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <path d="M16 10a4 4 0 0 1-8 0"></path>
+      </svg>
+      Liste des Articles
+    </button>
+    <button 
+      class="tab" 
+      [class.active]="activeTab === 'historique'" 
+      (click)="switchTab('historique')">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      Historique des Modifications
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading">
+    <div class="spinner"></div>
+    <span>Chargement...</span>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <!-- Articles Tab -->
+  <section *ngIf="!loading && activeTab === 'articles'" class="content">
+    <!-- Actions -->
+    <div class="actions-bar">
+      <span class="articles-count">{{ articles.length }} article(s)</span>
+    </div>
+
+    <!-- Liste des articles -->
+    <div class="articles-grid" *ngIf="articles.length > 0">
+      <div class="article-card" *ngFor="let article of articles">
+        <!-- Mode édition -->
+        <div *ngIf="editingId === article.id" class="edit-form">
+          <div class="form-group">
+            <label>Nom</label>
+            <input type="text" [(ngModel)]="editData.nom">
+          </div>
+          <div class="form-group">
+            <label>Code</label>
+            <input type="text" [(ngModel)]="editData.code">
+          </div>
+          <div class="form-group">
+            <label>Unité</label>
+            <select [(ngModel)]="editData.unite">
+              <option value="unite">Unité</option>
+              <option value="heure">Heure</option>
+              <option value="kg">Kilogramme</option>
+              <option value="lot">Lot</option>
+              <option value="service">Service</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Prix (€)</label>
+              <input type="number" [(ngModel)]="editData.prix_unitaire" step="0.01">
+            </div>
+            <div class="form-group">
+              <label>TVA (%)</label>
+              <input type="number" [(ngModel)]="editData.tva" step="0.1">
+            </div>
+          </div>
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" [(ngModel)]="editData.actif">
+              Actif
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary btn-sm" (click)="saveEdit(article.id)">Enregistrer</button>
+            <button class="btn btn-secondary btn-sm" (click)="cancelEdit()">Annuler</button>
+          </div>
+        </div>
+
+        <!-- Mode lecture -->
+        <div *ngIf="editingId !== article.id">
+          <div class="article-header">
+            <div>
+              <h3 class="article-name">{{ article.nom }}</h3>
+              <span class="article-code">{{ article.code }}</span>
+            </div>
+            <span [class]="'badge ' + getActifClass(article.actif)">
+              {{ article.actif ? 'Actif' : 'Inactif' }}
+            </span>
+          </div>
+          
+          <div class="article-details">
+            <div class="detail-item">
+              <span class="detail-label">Prix unitaire</span>
+              <span class="detail-value price">{{ article.prix_unitaire }} €</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">TVA</span>
+              <span class="detail-value">{{ article.tva }}%</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Unité</span>
+              <span class="detail-value">{{ getUniteLabel(article.unite) }}</span>
+            </div>
+          </div>
+
+          <div class="article-actions">
+            <button class="btn-icon" (click)="startEdit(article)" title="Modifier">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+            </button>
+            <button class="btn-icon btn-danger" (click)="deleteArticle(article)" title="Supprimer">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="articles.length === 0 && !loading" class="no-data">
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <path d="M16 10a4 4 0 0 1-8 0"></path>
+      </svg>
+      <p>Aucun article trouvé</p>
+    </div>
+  </section>
+
+  <!-- Historique Tab -->
+  <section *ngIf="!loading && activeTab === 'historique'" class="content">
+    <div class="historique-header">
+      <h2>📋 Journal des Modifications</h2>
+      <span class="historique-count">{{ historique.length }} entrée(s)</span>
+    </div>
+
+    <div class="historique-list" *ngIf="historique.length > 0">
+      <div class="historique-item" *ngFor="let entry of historique">
+        <div class="historique-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <div class="historique-content">
+          <div class="historique-description">{{ entry.description }}</div>
+          <div class="historique-meta">
+            <span class="historique-date">{{ formatDate(entry.date) }}</span>
+            <span *ngIf="entry.article" class="historique-article">
+              Article: {{ entry.article.nom }}
+            </span>
+            <span *ngIf="entry.user" class="historique-user">
+              Par: {{ entry.user.email }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="historique.length === 0" class="no-data">
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      <p>Aucun historique disponible</p>
+      <span class="hint">L'historique sera automatiquement rempli lors des modifications d'articles</span>
+    </div>
+  </section>
+</div>
+

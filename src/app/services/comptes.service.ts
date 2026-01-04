@@ -139,14 +139,32 @@ export class ComptesService {
   }
 
   getContacts(compteId: number): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/${compteId}/contacts`);
+    return this.http.get<any[]>(`${this.apiUrl}/${compteId}/contacts`, {
+      headers: this.getHeaders()
+    });
   }
 
   addContact(compteId: number, contact: { nom: string; email: string; telephone: string }): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/${compteId}/contacts`, contact);
+    return this.http.post<any>(`${this.apiUrl}/${compteId}/contacts`, contact, {
+      headers: this.getHeaders()
+    });
+  }
+
+  updateContact(compteId: number, contactId: number, contact: { nom?: string; email?: string; telephone?: string }): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/${compteId}/contacts/${contactId}`, contact, {
+      headers: this.getHeaders()
+    });
+  }
+
+  deleteContact(compteId: number, contactId: number): Observable<any> {
+    return this.http.delete<any>(`${this.apiUrl}/${compteId}/contacts/${contactId}`, {
+      headers: this.getHeaders()
+    });
   }
 
   getFactures(compteId: number): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/${compteId}/factures`);
+    return this.http.get<any[]>(`${this.apiUrl}/${compteId}/factures`, {
+      headers: this.getHeaders()
+    });
   }
 }

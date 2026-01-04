@@ -15,20 +15,6 @@ import { AuthService } from '../services/auth.service';
           <h1>Factures</h1>
           <p class="subtitle">Gérez vos factures</p>
         </div>
-        <div class="header-actions">
-          <button class="btn-secondary" (click)="refresh()" [disabled]="isLoading()">
-            ↻ Rafraîchir
-          </button>
-          <button class="btn-primary" (click)="createNew()">
-            + Créer une facture
-          </button>
-          <button class="btn-secondary" (click)="logout()" *ngIf="isAuthenticated()">
-            Déconnexion
-          </button>
-          <a [routerLink]="['/login']" class="btn-link" *ngIf="!isAuthenticated()">
-            Connexion
-          </a>
-        </div>
       </header>
 
       <div class="list-content">

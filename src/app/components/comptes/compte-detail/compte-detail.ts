@@ -27,6 +27,14 @@ export class CompteDetail implements OnInit {
     telephone: ''
   };
 
+  // Formulaire édition contact
+  editingContactId: number | null = null;
+  editContactData = {
+    nom: '',
+    email: '',
+    telephone: ''
+  };
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -113,6 +121,54 @@ export class CompteDetail implements OnInit {
       error: (err: any) => {
         alert('Erreur lors de l\'ajout du contact');
         console.error('Error adding contact:', err);
+      },
+    });
+  }
+
+  startEditContact(contact: any) {
+    this.editingContactId = contact.id;
+    this.editContactData = {
+      nom: contact.nom,
+      email: contact.email,
+      telephone: contact.telephone
+    };
+  }
+
+  cancelEditContact() {
+    this.editingContactId = null;
+    this.editContactData = { nom: '', email: '', telephone: '' };
+  }
+
+  saveContact(contactId: number) {
+    if (!this.compte) return;
+
+    this.comptesService.updateContact(this.compte.id, contactId, this.editContactData).subscribe({
+      next: () => {
+        this.loadContacts(this.compte!.id);
+        this.cancelEditContact();
+        alert('Contact modifié avec succès');
+      },
+      error: (err: any) => {
+        alert('Erreur lors de la modification du contact');
+        console.error('Error updating contact:', err);
+      },
+    });
+  }
+
+  deleteContact(contactId: number) {
+    if (!this.compte) return;
+
+    const confirmed = confirm('Êtes-vous sûr de vouloir supprimer ce contact ?');
+    if (!confirmed) return;
+
+    this.comptesService.deleteContact(this.compte.id, contactId).subscribe({
+      next: () => {
+        this.loadContacts(this.compte!.id);
+        alert('Contact supprimé avec succès');
+      },
+      error: (err: any) => {
+        alert('Erreur lors de la suppression du contact');
+        console.error('Error deleting contact:', err);
       },
     });
   }

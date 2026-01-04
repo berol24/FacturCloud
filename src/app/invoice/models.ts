@@ -1,5 +1,6 @@
 export interface Product {
   id?: string;
+  articleId?: number;  // ID de l'article du catalogue (si le produit vient du catalogue)
   description: string;
   qty: number;
   unitPrice: number;
