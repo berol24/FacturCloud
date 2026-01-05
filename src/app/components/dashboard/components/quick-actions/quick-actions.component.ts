@@ -1,6 +1,7 @@
-import { Component, Output, EventEmitter } from '@angular/core';
+import { Component, Output, EventEmitter, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { AuthService } from '../../../../services/auth.service';
 
 @Component({
   selector: 'app-quick-actions',
@@ -14,11 +15,11 @@ import { Router } from '@angular/router';
           <span class="icon">📄</span>
           <span class="text">Nouvelle Facture</span>
         </button>
-        <button class="action-btn secondary" (click)="onNewClientClick()">
+        <button *ngIf="isAdmin" class="action-btn secondary" (click)="onNewClientClick()">
           <span class="icon">👤</span>
           <span class="text">Nouveau Client</span>
         </button>
-        <button class="action-btn tertiary" (click)="onManageUsersClick()">
+        <button *ngIf="isAdmin" class="action-btn tertiary" (click)="onManageUsersClick()">
           <span class="icon">👥</span>
           <span class="text">Gérer les Utilisateurs</span>
         </button>
@@ -97,11 +98,19 @@ import { Router } from '@angular/router';
     }
   `]
 })
-export class QuickActionsComponent {
+export class QuickActionsComponent implements OnInit {
   @Output() newInvoice = new EventEmitter<void>();
   @Output() newClient = new EventEmitter<void>();
+  isAdmin = false;
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private authService: AuthService
+  ) {}
+
+  ngOnInit(): void {
+    this.isAdmin = this.authService.isAdmin();
+  }
 
   onNewInvoiceClick() {
     this.newInvoice.emit();

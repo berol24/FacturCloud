@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpHeaders, HttpErrorResponse } from '@angular/common/http';
+import { Observable, throwError, timeout, catchError, TimeoutError, tap } from 'rxjs';
 import { AuthService } from './auth.service';
 
 export interface CreateSubUserDto {
@@ -24,7 +24,7 @@ export interface SubUser {
   providedIn: 'root',
 })
 export class UserManagementService {
-  private apiUrl = 'http://localhost:3000/clients';
+  private apiUrl = '/clients'; // Utiliser le proxy
 
   constructor(
     private http: HttpClient,
@@ -36,6 +36,14 @@ export class UserManagementService {
    */
   private getHeaders(): HttpHeaders {
     const token = this.authService.getAccessToken();
+    if (!token) {
+      console.error('❌ Aucun token JWT trouvé dans le localStorage');
+      // Retourner les headers sans token, le backend retournera 401
+      return new HttpHeaders({
+        'Content-Type': 'application/json',
+      });
+    }
+    console.log('✅ Token JWT trouvé');
     return new HttpHeaders({
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
@@ -46,10 +54,20 @@ export class UserManagementService {
    * Créer un nouvel utilisateur
    */
   createUser(userData: CreateSubUserDto): Observable<any> {
+    console.log('🔄 [SERVICE] Appel POST /clients/users');
     return this.http.post(
       `${this.apiUrl}/users`,
       userData,
       { headers: this.getHeaders() }
+    ).pipe(
+      timeout(10000), // Timeout de 10 secondes
+      catchError((error: HttpErrorResponse | TimeoutError | Error) => {
+        console.error('❌ [SERVICE] Erreur lors de la création de l\'utilisateur:', error);
+        if (error instanceof TimeoutError || error.name === 'TimeoutError') {
+          return throwError(() => new Error('La requête a pris trop de temps. Veuillez réessayer.'));
+        }
+        return throwError(() => error);
+      })
     );
   }
 
@@ -57,9 +75,25 @@ export class UserManagementService {
    * Lister tous les utilisateurs de l'organisation
    */
   getUsers(): Observable<SubUser[]> {
+    console.log('🔄 [SERVICE] Appel GET /clients/users');
     return this.http.get<SubUser[]>(
       `${this.apiUrl}/users`,
       { headers: this.getHeaders() }
+    ).pipe(
+      tap((response) => {
+        console.log('📦 [SERVICE] Réponse brute reçue:', response);
+        console.log('📦 [SERVICE] Type:', typeof response);
+        console.log('📦 [SERVICE] Est un tableau?', Array.isArray(response));
+        console.log('📦 [SERVICE] Longueur:', response?.length);
+      }),
+      timeout(10000), // Timeout de 10 secondes
+      catchError((error: HttpErrorResponse | TimeoutError | Error) => {
+        console.error('❌ [SERVICE] Erreur lors de la récupération des utilisateurs:', error);
+        if (error instanceof TimeoutError || error.name === 'TimeoutError') {
+          return throwError(() => new Error('La requête a pris trop de temps. Veuillez réessayer.'));
+        }
+        return throwError(() => error);
+      })
     );
   }
 

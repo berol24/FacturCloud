@@ -38,7 +38,7 @@
             <span class="badge" [class.badge-admin]="user.role === 'Admin'" [class.badge-user]="user.role === 'Utilisateur'">
               {{ user.role }}
             </span>
-            <span class="user-date">Créé le {{ user.createdAt | date: 'dd/MM/yyyy' }}</span>
+            <span class="user-date">Créé le {{ (user.createdAt ? (user.createdAt | date: 'dd/MM/yyyy') : 'N/A') }}</span>
           </div>
         </div>
 
@@ -74,7 +74,7 @@
         <button class="close-btn" (click)="closeModal()">×</button>
       </div>
 
-      <form class="user-form" (ngSubmit)="submitUser()">
+      <form class="user-form" (ngSubmit)="submitUser($event)">
         <!-- PRÉNOM -->
         <div class="input-group">
           <label>Prénom <span class="required">*</span></label>

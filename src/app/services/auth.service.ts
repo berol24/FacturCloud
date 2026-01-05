@@ -152,4 +152,18 @@ export class AuthService {
     const clients = userInfo.clients || [];
     return clients.some((c: any) => c.clientId === clientId);
   }
+
+  /**
+   * Check if the current user is an Admin (has Admin role in any client)
+   */
+  isAdmin(): boolean {
+    const userInfo = this.getUserInfo();
+    if (!userInfo) return false;
+
+    if (userInfo.isSaasAdmin) return true;
+
+    const clients = userInfo.clients || [];
+    // Vérifier si l'utilisateur a le rôle Admin dans au moins un client
+    return clients.some((c: any) => c.role === 'Admin');
+  }
 }
