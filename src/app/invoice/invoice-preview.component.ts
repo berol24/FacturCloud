@@ -79,9 +79,9 @@ import { InvoiceService } from './invoice.service';
               <tr *ngFor="let product of svc.invoice().products; let i = index">
                 <td class="col-desc">{{ product.description || '—' }}</td>
                 <td class="col-qty">{{ product.qty }}</td>
-                <td class="col-price">{{ product.unitPrice | number:'1.2-2' }} €</td>
+                <td class="col-price">{{ product.unitPrice | number:'0.2-2' }} €</td>
                 <td class="col-tva">{{ (product.tva || 20) }}%</td>
-                <td class="col-total">{{ (product.qty * product.unitPrice) | number:'1.2-2' }} €</td>
+                <td class="col-total">{{ (product.qty * product.unitPrice) | number:'0.2-2' }} €</td>
               </tr>
               <tr *ngIf="svc.invoice().products.length === 0" class="empty-row">
                 <td colspan="5" class="text-center">
@@ -97,15 +97,15 @@ import { InvoiceService } from './invoice.service';
           <div class="totals-container">
             <div class="total-row">
               <span class="total-label">Sous-total HT:</span>
-              <span class="total-value">{{ svc.invoice().subtotal | number:'1.2-2' }} €</span>
+              <span class="total-value">{{ svc.invoice().subtotal | number:'0.2-2' }} €</span>
             </div>
             <div class="total-row">
               <span class="total-label">TVA (20%):</span>
-              <span class="total-value">{{ svc.invoice().tax | number:'1.2-2' }} €</span>
+              <span class="total-value">{{ svc.invoice().tax | number:'0.2-2' }} €</span>
             </div>
             <div class="total-row total-final">
               <span class="total-label">Total TTC:</span>
-              <span class="total-value">{{ svc.invoice().total | number:'1.2-2' }} €</span>
+              <span class="total-value">{{ svc.invoice().total | number:'0.2-2' }} €</span>
             </div>
           </div>
         </div>

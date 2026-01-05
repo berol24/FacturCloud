@@ -21,6 +21,7 @@ export class SiretService {
    * Recherche les informations d'une entreprise via son SIRET
    * Cherche d'abord dans la base de données locale (comptes ET clients), puis utilise l'API SIRENE si non trouvé
    * Ne retourne JAMAIS de données mockées - retourne null si rien n'est trouvé
+   * ✅ CORRECTION: Utiliser le paramètre 'search' au lieu de 'siret'
    */
   searchBySiret(siret: string): Observable<SiretData | null> {
     if (!siret || siret.length !== 14) {
@@ -29,46 +30,65 @@ export class SiretService {
 
     const cleanedSiret = this.cleanSiret(siret);
     
-    // D'abord chercher dans les comptes (destinataires)
-    const comptesUrl = `/comptes?siret=${cleanedSiret}`;
+    // ✅ CORRECTION: Utiliser 'search' pour la recherche dans les comptes
+    const comptesUrl = `/comptes?search=${cleanedSiret}&limit=100`;
     
     return this.http.get<any>(comptesUrl).pipe(
       switchMap((comptesResponse: any) => {
-        // Normaliser la réponse en tableau
-        const comptes = Array.isArray(comptesResponse) ? comptesResponse : (comptesResponse ? [comptesResponse] : []);
+        // ✅ CORRECTION: Gérer la réponse paginée { data: [...], total, ... }
+        let comptes: any[] = [];
+        if (Array.isArray(comptesResponse)) {
+          comptes = comptesResponse;
+        } else if (comptesResponse && comptesResponse.data && Array.isArray(comptesResponse.data)) {
+          comptes = comptesResponse.data;
+        } else if (comptesResponse) {
+          comptes = [comptesResponse];
+        }
+        
+        // ✅ CORRECTION: Filtrer pour trouver le compte avec le SIRET exact
+        const compteExact = comptes.find(c => c.siret === cleanedSiret);
         
         // Si trouvé dans les comptes, utiliser ces données
-        if (comptes && comptes.length > 0) {
-          const compte = comptes[0];
+        if (compteExact) {
           const data: SiretData = {
             siret: cleanedSiret,
-            raison_sociale: compte.raison_sociale || compte.destinataire_facture || '',
-            adresse_ligne1: compte.adresse_ligne1 || '',
-            adresse_ligne2: compte.adresse_ligne2 || '',
-            code_postal: compte.code_postal || '',
-            ville: compte.ville || '',
-            pays: compte.pays || 'France'
+            raison_sociale: compteExact.raison_sociale || compteExact.destinataire_facture || '',
+            adresse_ligne1: compteExact.adresse_ligne1 || '',
+            adresse_ligne2: compteExact.adresse_ligne2 || '',
+            code_postal: compteExact.code_postal || '',
+            ville: compteExact.ville || '',
+            pays: compteExact.pays || 'France'
           };
           console.log('[SIRET] ✅ Données trouvées dans les COMPTES (BDD):', data);
           return of(data);
         }
         
         // Si non trouvé dans les comptes, chercher dans les clients (émetteurs)
-        return this.http.get<any>(`/clients?siret=${cleanedSiret}`).pipe(
+        // ✅ CORRECTION: Utiliser 'search' pour la recherche dans les clients
+        return this.http.get<any>(`/clients?search=${cleanedSiret}&limit=100`).pipe(
           switchMap((clientsResponse: any) => {
-            // Normaliser la réponse en tableau
-            const clientsArray = Array.isArray(clientsResponse) ? clientsResponse : (clientsResponse ? [clientsResponse] : []);
+            // ✅ CORRECTION: Gérer la réponse paginée
+            let clientsArray: any[] = [];
+            if (Array.isArray(clientsResponse)) {
+              clientsArray = clientsResponse;
+            } else if (clientsResponse && clientsResponse.data && Array.isArray(clientsResponse.data)) {
+              clientsArray = clientsResponse.data;
+            } else if (clientsResponse) {
+              clientsArray = [clientsResponse];
+            }
             
-            if (clientsArray.length > 0) {
-              const client = clientsArray[0];
+            // ✅ CORRECTION: Filtrer pour trouver le client avec le SIRET exact
+            const clientExact = clientsArray.find(c => c.siret === cleanedSiret);
+            
+            if (clientExact) {
               const data: SiretData = {
                 siret: cleanedSiret,
-                raison_sociale: client.raison_sociale || client.nom || '',
-                adresse_ligne1: client.adresse_ligne1 || '',
-                adresse_ligne2: client.adresse_ligne2 || '',
-                code_postal: client.code_postal || '',
-                ville: client.ville || '',
-                pays: client.pays || 'France'
+                raison_sociale: clientExact.raison_sociale || clientExact.nom || '',
+                adresse_ligne1: clientExact.adresse_ligne1 || '',
+                adresse_ligne2: clientExact.adresse_ligne2 || '',
+                code_postal: clientExact.code_postal || '',
+                ville: clientExact.ville || '',
+                pays: clientExact.pays || 'France'
               };
               console.log('[SIRET] ✅ Données trouvées dans les CLIENTS (BDD):', data);
               return of(data);
@@ -97,6 +117,7 @@ export class SiretService {
 
   /**
    * Recherche UNIQUEMENT dans les comptes (destinataires) via SIRET
+   * ✅ CORRECTION: Utiliser le paramètre 'search' au lieu de 'siret'
    */
   searchCompteBySiret(siret: string): Observable<SiretData | null> {
     if (!siret || siret.length !== 14) {
@@ -104,7 +125,8 @@ export class SiretService {
     }
 
     const cleanedSiret = this.cleanSiret(siret);
-    const comptesUrl = `/comptes?siret=${cleanedSiret}`;
+    // ✅ CORRECTION: Utiliser 'search' au lieu de 'siret' car le backend filtre par search
+    const comptesUrl = `/comptes?search=${cleanedSiret}&limit=100`;
     
     console.log('[SIRET COMPTE] Recherche SIRET dans les comptes:', cleanedSiret);
     
@@ -114,22 +136,31 @@ export class SiretService {
       map((comptesResponse: any) => {
         console.log('[SIRET COMPTE] Réponse HTTP brute:', comptesResponse, 'Type:', typeof comptesResponse, 'IsArray:', Array.isArray(comptesResponse));
         
-        // Normaliser la réponse en tableau
-        const comptes = Array.isArray(comptesResponse) ? comptesResponse : (comptesResponse ? [comptesResponse] : []);
+        // ✅ CORRECTION: Gérer la réponse paginée { data: [...], total, ... }
+        let comptes: any[] = [];
+        if (Array.isArray(comptesResponse)) {
+          comptes = comptesResponse;
+        } else if (comptesResponse && comptesResponse.data && Array.isArray(comptesResponse.data)) {
+          comptes = comptesResponse.data;
+        } else if (comptesResponse) {
+          comptes = [comptesResponse];
+        }
         
-        console.log('[SIRET COMPTE] Réponse normalisée:', comptes.length, 'compte(s) trouvé(s)', comptes);
+        console.log('[SIRET COMPTE] Réponse normalisée:', comptes.length, 'compte(s) trouvé(s)');
         
-        if (comptes && comptes.length > 0) {
-          const compte = comptes[0];
-          console.log('[SIRET COMPTE] Compte trouvé:', compte);
+        // ✅ CORRECTION: Filtrer pour trouver le compte avec le SIRET exact
+        const compteExact = comptes.find(c => c.siret === cleanedSiret);
+        
+        if (compteExact) {
+          console.log('[SIRET COMPTE] Compte trouvé avec SIRET exact:', compteExact);
           const data: SiretData = {
             siret: cleanedSiret,
-            raison_sociale: compte.raison_sociale || compte.destinataire_facture || '',
-            adresse_ligne1: compte.adresse_ligne1 || '',
-            adresse_ligne2: compte.adresse_ligne2 || '',
-            code_postal: compte.code_postal || '',
-            ville: compte.ville || '',
-            pays: compte.pays || 'France'
+            raison_sociale: compteExact.raison_sociale || compteExact.destinataire_facture || '',
+            adresse_ligne1: compteExact.adresse_ligne1 || '',
+            adresse_ligne2: compteExact.adresse_ligne2 || '',
+            code_postal: compteExact.code_postal || '',
+            ville: compteExact.ville || '',
+            pays: compteExact.pays || 'France'
           };
           console.log('[SIRET COMPTE] ✅ Données trouvées dans les COMPTES (BDD):', data);
           return data;
