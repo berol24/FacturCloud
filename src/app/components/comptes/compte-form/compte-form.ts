@@ -4,6 +4,7 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } 
 import { ActivatedRoute, Router } from '@angular/router';
 import { ComptesService } from '../../../services/comptes.service';
 import { HttpClient } from '@angular/common/http';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-compte-form',
@@ -29,7 +30,8 @@ export class CompteFormComponent implements OnInit {
     private comptesService: ComptesService,
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
-    private location: Location
+    private location: Location,
+    private authService: AuthService
   ) {
     this.compteForm = this.fb.group({
       destinataire_facture: ['', Validators.required],
@@ -118,10 +120,62 @@ export class CompteFormComponent implements OnInit {
     this.loading = true;
     this.error = null;
 
-    const formData = {
-      ...this.compteForm.value,
-      clientId: 1 // Mode test - utiliser le client 1
+    // Récupérer le clientId de l'utilisateur connecté
+    let finalClientId: number | null = this.authService.getFirstClientId();
+    if (!finalClientId) {
+      // Si pas de clientId, essayer getClientId() en fallback
+      finalClientId = this.authService.getClientId();
+      if (finalClientId) {
+        console.log('[CompteForm] ClientId récupéré via getClientId():', finalClientId);
+      }
+    } else {
+      console.log('[CompteForm] ClientId récupéré via getFirstClientId():', finalClientId);
+    }
+    
+    if (!finalClientId) {
+      this.error = 'Impossible de déterminer votre client. Veuillez vous reconnecter.';
+      this.loading = false;
+      this.cdr.detectChanges();
+      alert(this.error);
+      return;
+    }
+
+    // Préparer les données en s'assurant que clientId est un nombre et que les champs optionnels sont null si vides
+    const formData: any = {
+      clientId: Number(finalClientId), // Utiliser le clientId de l'utilisateur connecté
+      destinataire_facture: String(this.compteForm.value.destinataire_facture || '').trim(),
+      siret: String(this.compteForm.value.siret || '').trim(),
+      raison_sociale: String(this.compteForm.value.raison_sociale || '').trim(),
+      adresse_ligne1: String(this.compteForm.value.adresse_ligne1 || '').trim(),
+      code_postal: String(this.compteForm.value.code_postal || '').trim(),
+      ville: String(this.compteForm.value.ville || '').trim(),
+      pays: String(this.compteForm.value.pays || 'France').trim(),
+      actif: this.compteForm.value.actif !== undefined ? Boolean(this.compteForm.value.actif) : true
     };
+
+    // Champs optionnels : null si vides, sinon la valeur
+    if (this.compteForm.value.adresse_ligne2 && this.compteForm.value.adresse_ligne2.trim()) {
+      formData.adresse_ligne2 = this.compteForm.value.adresse_ligne2.trim();
+    } else {
+      formData.adresse_ligne2 = null;
+    }
+
+    if (this.compteForm.value.telephone && this.compteForm.value.telephone.trim()) {
+      formData.telephone = this.compteForm.value.telephone.trim();
+    } else {
+      formData.telephone = null;
+    }
+
+    if (this.compteForm.value.commentaire && this.compteForm.value.commentaire.trim()) {
+      formData.commentaire = this.compteForm.value.commentaire.trim();
+    } else {
+      formData.commentaire = null;
+    }
+
+    console.log('[CompteForm] Données à envoyer:', JSON.stringify(formData, null, 2));
+    console.log('[CompteForm] Formulaire valide?', this.compteForm.valid);
+    console.log('[CompteForm] Erreurs formulaire:', this.getFormErrors());
+    console.log('[CompteForm] Type de clientId:', typeof formData.clientId);
 
     const request = this.isEditMode
       ? this.comptesService.updateCompte(this.compteId!, formData)
@@ -133,10 +187,35 @@ export class CompteFormComponent implements OnInit {
         this.router.navigate(['/comptes']);
       },
       error: (err: any) => {
-        this.error = `Erreur lors de ${this.isEditMode ? 'la modification' : 'la création'} du compte`;
         console.error('Error saving compte:', err);
+        console.error('Error status:', err.status);
+        console.error('Error message:', err.message);
+        console.error('Error error:', err.error);
+        
+        // Extraire le message d'erreur du backend
+        let errorMessage = `Erreur lors de ${this.isEditMode ? 'la modification' : 'la création'} du compte`;
+        
+        if (err.error) {
+          if (err.error.message) {
+            errorMessage = err.error.message;
+          } else if (Array.isArray(err.error.message)) {
+            // Erreurs de validation NestJS
+            errorMessage = err.error.message.join(', ');
+          } else if (typeof err.error === 'string') {
+            errorMessage = err.error;
+          } else if (err.error.error) {
+            errorMessage = err.error.error;
+          }
+        } else if (err.message) {
+          errorMessage = err.message;
+        }
+        
+        this.error = errorMessage;
         this.loading = false;
         this.cdr.detectChanges();
+        
+        // Afficher aussi une alerte pour l'utilisateur
+        alert(errorMessage);
       },
     });
   }
@@ -159,5 +238,16 @@ export class CompteFormComponent implements OnInit {
       return 'Format invalide';
     }
     return '';
+  }
+
+  getFormErrors(): any {
+    const errors: any = {};
+    Object.keys(this.compteForm.controls).forEach(key => {
+      const control = this.compteForm.get(key);
+      if (control && control.errors) {
+        errors[key] = control.errors;
+      }
+    });
+    return errors;
   }
 }

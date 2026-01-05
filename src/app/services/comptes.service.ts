@@ -52,7 +52,8 @@ export class ComptesService {
   constructor(private http: HttpClient) {}
 
   private getHeaders(): HttpHeaders {
-    const token = this.authService.getToken();
+    const token = this.authService.getToken() || this.authService.getAccessToken();
+    console.log('[ComptesService] Token utilisé:', token ? 'présent' : 'absent');
     const headers = new HttpHeaders({
       'Content-Type': 'application/json',
       ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -61,19 +62,29 @@ export class ComptesService {
   }
 
   private transformCompte(apiCompte: CompteFromAPI): Compte {
+    // Construire l'adresse complète
+    let adresseComplete = '';
+    if (apiCompte.adresse_ligne1) {
+      adresseComplete = apiCompte.adresse_ligne1;
+      if (apiCompte.adresse_ligne2 && apiCompte.adresse_ligne2.trim()) {
+        adresseComplete += ', ' + apiCompte.adresse_ligne2;
+      }
+    }
+    
     return {
       id: apiCompte.id,
-      raisonSociale: apiCompte.raison_sociale || apiCompte.destinataire_facture,
-      numeroSiret: apiCompte.siret,
-      adresse: apiCompte.adresse_ligne1 + (apiCompte.adresse_ligne2 ? ', ' + apiCompte.adresse_ligne2 : ''),
-      codePostal: apiCompte.code_postal,
-      ville: apiCompte.ville,
-      pays: apiCompte.pays,
-      telephone: apiCompte.telephone || 'N/A',
-      email: apiCompte.client.email,
-      actif: apiCompte.actif,
-      dateCreation: new Date(apiCompte.created_at),
-      dateModification: new Date(apiCompte.updated_at),
+      raisonSociale: apiCompte.raison_sociale || apiCompte.destinataire_facture || '',
+      numeroSiret: apiCompte.siret || '',
+      adresse: adresseComplete,
+      codePostal: apiCompte.code_postal || '',
+      ville: apiCompte.ville || '',
+      pays: apiCompte.pays || '',
+      telephone: apiCompte.telephone && apiCompte.telephone.trim() ? apiCompte.telephone : '',
+      email: apiCompte.client?.email || '',
+      nom: apiCompte.destinataire_facture || '', // Nom (destinataire_facture)
+      actif: apiCompte.actif !== undefined ? apiCompte.actif : true,
+      dateCreation: apiCompte.created_at ? new Date(apiCompte.created_at) : new Date(),
+      dateModification: apiCompte.updated_at ? new Date(apiCompte.updated_at) : new Date(),
     };
   }
 
@@ -119,15 +130,50 @@ export class ComptesService {
   }
 
   getCompteById(id: number): Observable<Compte> {
-    return this.http.get<Compte>(`${this.apiUrl}/${id}`);
+    console.log('[ComptesService] Récupération compte ID:', id);
+    return this.http.get<CompteFromAPI>(`${this.apiUrl}/${id}`, {
+      headers: this.getHeaders()
+    }).pipe(
+      timeout(10000),
+      map((apiCompte: CompteFromAPI) => {
+        console.log('[ComptesService] Données brutes reçues:', apiCompte);
+        const transformed = this.transformCompte(apiCompte);
+        console.log('[ComptesService] Données transformées:', transformed);
+        return transformed;
+      }),
+      catchError(error => {
+        console.error('[ComptesService] Erreur lors de la récupération du compte:', error);
+        return throwError(() => error);
+      })
+    );
   }
 
-  createCompte(compte: Partial<Compte>): Observable<Compte> {
-    return this.http.post<Compte>(this.apiUrl, compte);
+  createCompte(compte: any): Observable<Compte> {
+    console.log('[ComptesService] Création compte avec données:', compte);
+    return this.http.post<Compte>(this.apiUrl, compte, {
+      headers: this.getHeaders()
+    }).pipe(
+      timeout(10000),
+      catchError(error => {
+        console.error('[ComptesService] Erreur lors de la création du compte:', error);
+        console.error('[ComptesService] Détails erreur:', error.error);
+        return throwError(() => error);
+      })
+    );
   }
 
-  updateCompte(id: number, compte: Partial<Compte>): Observable<Compte> {
-    return this.http.put<Compte>(`${this.apiUrl}/${id}`, compte);
+  updateCompte(id: number, compte: any): Observable<Compte> {
+    console.log('[ComptesService] Mise à jour compte', id, 'avec données:', compte);
+    return this.http.put<Compte>(`${this.apiUrl}/${id}`, compte, {
+      headers: this.getHeaders()
+    }).pipe(
+      timeout(10000),
+      catchError(error => {
+        console.error('[ComptesService] Erreur lors de la mise à jour du compte:', error);
+        console.error('[ComptesService] Détails erreur:', error.error);
+        return throwError(() => error);
+      })
+    );
   }
 
   deleteCompte(id: number): Observable<void> {
@@ -145,9 +191,18 @@ export class ComptesService {
   }
 
   addContact(compteId: number, contact: { nom: string; email: string; telephone: string }): Observable<any> {
+    console.log('[ComptesService] Ajout contact pour compte', compteId, 'avec données:', contact);
     return this.http.post<any>(`${this.apiUrl}/${compteId}/contacts`, contact, {
       headers: this.getHeaders()
-    });
+    }).pipe(
+      timeout(10000),
+      catchError(error => {
+        console.error('[ComptesService] Erreur lors de l\'ajout du contact:', error);
+        console.error('[ComptesService] Status:', error.status);
+        console.error('[ComptesService] Détails erreur:', error.error);
+        return throwError(() => error);
+      })
+    );
   }
 
   updateContact(compteId: number, contactId: number, contact: { nom?: string; email?: string; telephone?: string }): Observable<any> {

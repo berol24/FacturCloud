@@ -56,6 +56,7 @@
       <thead>
         <tr>
           <th>Raison sociale</th>
+          <th>Nom</th>
           <th>SIRET</th>
           <th>Ville</th>
           <th>Actif</th>
@@ -67,6 +68,7 @@
           <td>
             <div class="raison-sociale">{{ compte.raisonSociale }}</div>
           </td>
+          <td>{{ compte.nom || 'N/A' }}</td>
           <td>{{ compte.numeroSiret }}</td>
           <td>{{ compte.ville }}</td>
           <td>
@@ -111,7 +113,7 @@
           </td>
         </tr>
         <tr *ngIf="comptes.length === 0">
-          <td colspan="5" class="no-data">Aucun compte trouvé</td>
+          <td colspan="6" class="no-data">Aucun compte trouvé</td>
         </tr>
       </tbody>
     </table>

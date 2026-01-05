@@ -30,29 +30,30 @@
       </div>
       <div class="info-grid">
         <div class="info-item">
-          <label>Raison sociale</label>
-          <p>{{ compte.raisonSociale }}</p>
+          <label>RAISON SOCIALE</label>
+          <p>{{ compte.raisonSociale || 'N/A' }}</p>
         </div>
         <div class="info-item">
           <label>SIRET</label>
-          <p>{{ compte.numeroSiret }}</p>
+          <p>{{ compte.numeroSiret || 'N/A' }}</p>
         </div>
         <div class="info-item">
-          <label>Adresse complète</label>
-          <p>{{ compte.adresse }}</p>
-          <p>{{ compte.codePostal }} {{ compte.ville }}</p>
-          <p>{{ compte.pays }}</p>
+          <label>ADRESSE COMPLÈTE</label>
+          <p *ngIf="compte.adresse">{{ compte.adresse }}</p>
+          <p *ngIf="compte.codePostal || compte.ville">{{ compte.codePostal }} {{ compte.ville }}</p>
+          <p *ngIf="compte.pays">{{ compte.pays }}</p>
+          <p *ngIf="!compte.adresse && !compte.codePostal && !compte.ville && !compte.pays">N/A</p>
         </div>
         <div class="info-item">
-          <label>Email</label>
-          <p>{{ compte.email }}</p>
+          <label>EMAIL</label>
+          <p>{{ compte.email || 'N/A' }}</p>
         </div>
         <div class="info-item">
-          <label>Téléphone</label>
-          <p>{{ compte.telephone }}</p>
+          <label>NOM</label>
+          <p>{{ compte.nom || 'N/A' }}</p>
         </div>
         <div class="info-item">
-          <label>Statut</label>
+          <label>STATUT</label>
           <p><span [class]="'badge ' + getActifClass(compte.actif)">{{ getActifLabel(compte.actif) }}</span></p>
         </div>
       </div>

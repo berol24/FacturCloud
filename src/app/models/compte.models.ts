@@ -8,6 +8,7 @@ export interface Compte {
   pays: string;
   telephone: string;
   email: string;
+  nom: string; // destinataire_facture
   actif: boolean;
   dateCreation: Date;
   dateModification: Date;

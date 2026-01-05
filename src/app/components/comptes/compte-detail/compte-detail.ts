@@ -56,6 +56,11 @@ export class CompteDetail implements OnInit {
 
     this.comptesService.getCompteById(id).subscribe({
       next: (compte: Compte) => {
+        console.log('[CompteDetail] Compte chargé:', compte);
+        console.log('[CompteDetail] Raison sociale:', compte.raisonSociale);
+        console.log('[CompteDetail] SIRET:', compte.numeroSiret);
+        console.log('[CompteDetail] Email:', compte.email);
+        console.log('[CompteDetail] Téléphone:', compte.telephone);
         this.compte = compte;
         this.loadContacts(id);
         this.loadFactures(id);
@@ -65,6 +70,7 @@ export class CompteDetail implements OnInit {
       error: (err: any) => {
         this.error = 'Erreur lors du chargement du compte';
         console.error('Error loading compte:', err);
+        console.error('Error details:', err.error);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -107,20 +113,59 @@ export class CompteDetail implements OnInit {
   }
 
   addContact() {
-    if (!this.compte || !this.newContact.nom || !this.newContact.email || !this.newContact.telephone) {
+    if (!this.compte) {
+      alert('Compte non trouvé');
+      return;
+    }
+
+    // Nettoyer les données (trim)
+    const contactData = {
+      nom: this.newContact.nom.trim(),
+      email: this.newContact.email.trim(),
+      telephone: this.newContact.telephone.trim()
+    };
+
+    // Vérifier que tous les champs sont remplis
+    if (!contactData.nom || !contactData.email || !contactData.telephone) {
       alert('Veuillez remplir tous les champs');
       return;
     }
 
-    this.comptesService.addContact(this.compte.id, this.newContact).subscribe({
-      next: () => {
+    // Valider l'email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(contactData.email)) {
+      alert('Veuillez entrer un email valide (exemple: nom@example.com)');
+      return;
+    }
+
+    console.log('[CompteDetail] Ajout contact avec données:', contactData);
+
+    this.comptesService.addContact(this.compte.id, contactData).subscribe({
+      next: (response) => {
+        console.log('[CompteDetail] Contact ajouté avec succès:', response);
         this.loadContacts(this.compte!.id);
         this.toggleAddContact();
         alert('Contact ajouté avec succès');
       },
       error: (err: any) => {
-        alert('Erreur lors de l\'ajout du contact');
-        console.error('Error adding contact:', err);
+        console.error('[CompteDetail] Erreur lors de l\'ajout du contact:', err);
+        console.error('[CompteDetail] Status:', err.status);
+        console.error('[CompteDetail] Message:', err.error?.message || err.message);
+        console.error('[CompteDetail] Error details:', err.error);
+        
+        // Extraire le message d'erreur
+        let errorMessage = 'Erreur lors de l\'ajout du contact';
+        if (err.error) {
+          if (Array.isArray(err.error.message)) {
+            errorMessage = err.error.message.join(', ');
+          } else if (err.error.message) {
+            errorMessage = err.error.message;
+          } else if (typeof err.error === 'string') {
+            errorMessage = err.error;
+          }
+        }
+        
+        alert(errorMessage);
       },
     });
   }
