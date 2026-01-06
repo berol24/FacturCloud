@@ -178,7 +178,7 @@ import { InvoicePreviewComponent } from './invoice-preview.component';
     }
 
     .preview-section {
-      width: 500px;
+      width: 550px;
       flex-shrink: 0;
       min-width: 0;
     }
@@ -186,36 +186,92 @@ import { InvoicePreviewComponent } from './invoice-preview.component';
     .preview-sticky {
       position: sticky;
       top: 32px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      border: 1px solid #e5e7eb;
+      transition: all 0.3s ease;
+    }
+    
+    .preview-sticky:hover {
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .preview-sticky::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .preview-sticky::-webkit-scrollbar-track {
+      background: #f5f5f5;
+      border-radius: 3px;
+    }
+    
+    .preview-sticky::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    
+    .preview-sticky::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
     }
 
     .preview-title {
-      margin: 0 0 20px 0;
-      font-size: 18px;
-      font-weight: 600;
-      color: #ffffff;
+      margin: 0 0 24px 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: #1e293b;
       padding-bottom: 16px;
-      border-bottom: 1px solid #2a2a2a;
+      border-bottom: 2px solid #e2e8f0;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-
+    
+  
     @media (max-width: 1400px) {
       .preview-section {
-        width: 480px;
+        width: 520px;
       }
     }
 
     @media (max-width: 1200px) {
       .wizard-content {
         flex-direction: column;
-        gap: 24px;
+        gap: 32px;
       }
 
       .preview-section {
         width: 100%;
+        order: -1;
       }
 
       .preview-sticky {
         position: relative;
         top: 0;
+        max-height: none;
+      }
+    }
+    
+    @media (max-width: 992px) {
+      .preview-section {
+        width: 100%;
+      }
+      
+      .preview-sticky {
+        padding: 20px;
+        border-radius: 12px;
+      }
+      
+      .preview-title {
+        font-size: 14px;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
       }
     }
 

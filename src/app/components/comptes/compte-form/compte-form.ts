@@ -5,11 +5,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ComptesService } from '../../../services/comptes.service';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../services/auth.service';
+import { ModalService } from '../../../services/modal.service';
+import { ModalComponent } from '../../modal/modal.component';
 
 @Component({
   selector: 'app-compte-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, ModalComponent],
   templateUrl: './compte-form.html',
   styleUrl: './compte-form.css',
 })
@@ -23,6 +25,8 @@ export class CompteFormComponent implements OnInit {
   siretValid = false;
   siretError: string | null = null;
 
+  modalState = { isOpen: false, options: null as any };
+
   constructor(
     private fb: FormBuilder,
     private route: ActivatedRoute,
@@ -31,8 +35,13 @@ export class CompteFormComponent implements OnInit {
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
     private location: Location,
-    private authService: AuthService
+    private authService: AuthService,
+    public modalService: ModalService
   ) {
+    this.modalService.modal$.subscribe(state => {
+      this.modalState = state;
+      this.cdr.detectChanges();
+    });
     this.compteForm = this.fb.group({
       destinataire_facture: ['', Validators.required],
       siret: ['', [Validators.required, Validators.pattern(/^\d{14}$/)]],
@@ -136,7 +145,7 @@ export class CompteFormComponent implements OnInit {
       this.error = 'Impossible de déterminer votre client. Veuillez vous reconnecter.';
       this.loading = false;
       this.cdr.detectChanges();
-      alert(this.error);
+      this.modalService.error('Erreur', this.error);
       return;
     }
 
@@ -183,8 +192,10 @@ export class CompteFormComponent implements OnInit {
 
     request.subscribe({
       next: () => {
-        alert(this.isEditMode ? 'Compte modifié avec succès' : 'Compte créé avec succès');
-        this.router.navigate(['/comptes']);
+        this.modalService.success('Succès', this.isEditMode ? 'Compte modifié avec succès' : 'Compte créé avec succès');
+        setTimeout(() => {
+          this.router.navigate(['/comptes']);
+        }, 1000);
       },
       error: (err: any) => {
         console.error('Error saving compte:', err);
@@ -215,7 +226,7 @@ export class CompteFormComponent implements OnInit {
         this.cdr.detectChanges();
         
         // Afficher aussi une alerte pour l'utilisateur
-        alert(errorMessage);
+        this.modalService.error('Erreur', errorMessage);
       },
     });
   }

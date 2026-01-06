@@ -32,10 +32,31 @@ export class InvoiceService {
   readonly invoice = this._invoice;
 
   private computeTotals(invoice: Invoice) {
-    const subtotal = invoice.products.reduce((s: number, p: Product) => s + p.qty * p.unitPrice, 0);
-    const tax = parseFloat((subtotal * 0.2).toFixed(2));
-    const total = parseFloat((subtotal + tax).toFixed(2));
-    return { subtotal, tax, total };
+    // Calculer le sous-total HT (somme de toutes les lignes)
+    const subtotal = invoice.products.reduce((s: number, p: Product) => {
+      const qty = Number(p.qty) || 0;
+      const price = Number(p.unitPrice) || 0;
+      return s + (qty * price);
+    }, 0);
+    
+    // Calculer la TVA totale (somme des TVA de chaque ligne)
+    const tax = invoice.products.reduce((s: number, p: Product) => {
+      const qty = Number(p.qty) || 0;
+      const price = Number(p.unitPrice) || 0;
+      const tvaRate = Number(p.tva) || 20;
+      const lineTotal = qty * price;
+      const lineTax = lineTotal * (tvaRate / 100);
+      return s + lineTax;
+    }, 0);
+    
+    // Total TTC = HT + TVA
+    const total = subtotal + tax;
+    
+    return { 
+      subtotal: parseFloat(subtotal.toFixed(2)), 
+      tax: parseFloat(tax.toFixed(2)), 
+      total: parseFloat(total.toFixed(2)) 
+    };
   }
 
   setCustomer(customer: Customer) {
@@ -137,6 +158,7 @@ export class InvoiceService {
         description: p.description || '',
         quantite: String(p.qty || 1),
         prix_unitaire: String(p.unitPrice || 0),
+        unite: p.unite || 'unité',
         tva: String(p.tva || 20),
         total_ligne_ht: String((p.qty || 0) * (p.unitPrice || 0)),
         total_ligne_ttc: String((p.qty || 0) * (p.unitPrice || 0) * (1 + (p.tva || 20) / 100)),

@@ -4,11 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ComptesService } from '../../../services/comptes.service';
 import { Compte } from '../../../models/compte.models';
+import { ModalService } from '../../../services/modal.service';
+import { ModalComponent } from '../../modal/modal.component';
 
 @Component({
   selector: 'app-compte-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ModalComponent],
   templateUrl: './compte-detail.html',
   styleUrl: './compte-detail.css',
 })
@@ -35,13 +37,21 @@ export class CompteDetail implements OnInit {
     telephone: ''
   };
 
+  modalState = { isOpen: false, options: null as any };
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private comptesService: ComptesService,
     private cdr: ChangeDetectorRef,
-    private location: Location
-  ) {}
+    private location: Location,
+    public modalService: ModalService
+  ) {
+    this.modalService.modal$.subscribe(state => {
+      this.modalState = state;
+      this.cdr.detectChanges();
+    });
+  }
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
@@ -114,7 +124,7 @@ export class CompteDetail implements OnInit {
 
   addContact() {
     if (!this.compte) {
-      alert('Compte non trouvé');
+      this.modalService.error('Erreur', 'Compte non trouvé');
       return;
     }
 
@@ -127,14 +137,14 @@ export class CompteDetail implements OnInit {
 
     // Vérifier que tous les champs sont remplis
     if (!contactData.nom || !contactData.email || !contactData.telephone) {
-      alert('Veuillez remplir tous les champs');
+      this.modalService.warning('Champs requis', 'Veuillez remplir tous les champs');
       return;
     }
 
     // Valider l'email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(contactData.email)) {
-      alert('Veuillez entrer un email valide (exemple: nom@example.com)');
+      this.modalService.warning('Email invalide', 'Veuillez entrer un email valide (exemple: nom@example.com)');
       return;
     }
 
@@ -145,7 +155,7 @@ export class CompteDetail implements OnInit {
         console.log('[CompteDetail] Contact ajouté avec succès:', response);
         this.loadContacts(this.compte!.id);
         this.toggleAddContact();
-        alert('Contact ajouté avec succès');
+        this.modalService.success('Succès', 'Contact ajouté avec succès');
       },
       error: (err: any) => {
         console.error('[CompteDetail] Erreur lors de l\'ajout du contact:', err);
@@ -165,7 +175,7 @@ export class CompteDetail implements OnInit {
           }
         }
         
-        alert(errorMessage);
+        this.modalService.error('Erreur', errorMessage);
       },
     });
   }
@@ -191,10 +201,10 @@ export class CompteDetail implements OnInit {
       next: () => {
         this.loadContacts(this.compte!.id);
         this.cancelEditContact();
-        alert('Contact modifié avec succès');
+        this.modalService.success('Succès', 'Contact modifié avec succès');
       },
       error: (err: any) => {
-        alert('Erreur lors de la modification du contact');
+        this.modalService.error('Erreur', 'Erreur lors de la modification du contact');
         console.error('Error updating contact:', err);
       },
     });
@@ -209,10 +219,10 @@ export class CompteDetail implements OnInit {
     this.comptesService.deleteContact(this.compte.id, contactId).subscribe({
       next: () => {
         this.loadContacts(this.compte!.id);
-        alert('Contact supprimé avec succès');
+        this.modalService.success('Succès', 'Contact supprimé avec succès');
       },
       error: (err: any) => {
-        alert('Erreur lors de la suppression du contact');
+        this.modalService.error('Erreur', 'Erreur lors de la suppression du contact');
         console.error('Error deleting contact:', err);
       },
     });
@@ -234,11 +244,11 @@ export class CompteDetail implements OnInit {
       if (confirmed) {
         this.comptesService.deleteCompte(this.compte.id).subscribe({
           next: () => {
-            alert('Compte supprimé avec succès');
+            this.modalService.success('Succès', 'Compte supprimé avec succès');
             this.router.navigate(['/comptes']);
           },
           error: (err: any) => {
-            alert('Erreur lors de la suppression du compte');
+            this.modalService.error('Erreur', 'Erreur lors de la suppression du compte');
             console.error('Error deleting compte:', err);
           },
         });

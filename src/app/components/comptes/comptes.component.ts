@@ -4,20 +4,30 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ComptesService } from '../../services/comptes.service';
 import { Compte, CompteFilters, ComptesResponse } from '../../models/compte.models';
+import { ModalService } from '../../services/modal.service';
+import { ModalComponent } from '../modal/modal.component';
 
 @Component({
   selector: 'app-comptes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ModalComponent],
   templateUrl: './comptes.component.html',
   styleUrls: ['./comptes.component.css'],
 })
 export class ComptesComponent implements OnInit {
+  modalState = { isOpen: false, options: null as any };
+
   constructor(
     private comptesService: ComptesService,
     private cdr: ChangeDetectorRef,
-    private router: Router
-  ) {}
+    private router: Router,
+    public modalService: ModalService
+  ) {
+    this.modalService.modal$.subscribe(state => {
+      this.modalState = state;
+      this.cdr.detectChanges();
+    });
+  }
 
   comptes: Compte[] = [];
   loading = false;
@@ -107,7 +117,7 @@ export class ComptesComponent implements OnInit {
           this.loadComptes();
         },
         error: (err: any) => {
-          alert('Erreur lors de la modification du statut');
+          this.modalService.error('Erreur', 'Erreur lors de la modification du statut');
           console.error('Error toggling actif:', err);
         },
       });
@@ -121,7 +131,7 @@ export class ComptesComponent implements OnInit {
           this.loadComptes();
         },
         error: (err: any) => {
-          alert('Erreur lors de la suppression du compte');
+          this.modalService.error('Erreur', 'Erreur lors de la suppression du compte');
           console.error('Error deleting compte:', err);
         },
       });

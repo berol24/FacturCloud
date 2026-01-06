@@ -316,7 +316,7 @@ import { Subject, of, forkJoin } from 'rxjs';
     }
 
     input, textarea, select {
-      width: 100%;
+      width: 98%;
       padding: 12px 16px;
       background: #1a1a1a;
       border: 1px solid #2a2a2a;

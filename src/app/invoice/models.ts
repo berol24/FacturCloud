@@ -4,6 +4,7 @@ export interface Product {
   description: string;
   qty: number;
   unitPrice: number;
+  unite?: string;  // Unité de mesure (unite, heure, kg, lot, service)
   tva?: number;  // Taux de TVA en pourcentage (ex: 20 pour 20%)
 }
 

@@ -175,94 +175,94 @@ import { SiretService } from './siret.service';
         <div *ngIf="editMode()" class="edit-content" style="display:grid;grid-template-columns:1fr 400px;gap:24px;align-items:start;">
           <div class="edit-form-section" style="display:flex;flex-direction:column;gap:24px;">
             <!-- Informations Émetteur (Client) -->
-            <div class="detail-section" style="margin-bottom: 24px;">
-              <h3 style="color: #ffffff;">Émetteur (Votre entreprise)</h3>
-              <div class="info-card" style="padding: 20px; background: #1a1a1a; border: 2px solid #333333; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);">
-                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="detail-section">
+              <h3>Émetteur (Votre entreprise)</h3>
+              <div class="info-card">
+                <div class="form-grid">
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Nom / Raison sociale *</label>
-                    <input type="text" [(ngModel)]="editModel.client_nom" (ngModelChange)="onClientChange()" placeholder="Nom de l'entreprise" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Nom / Raison sociale <span style="color: #ff4444;">*</span></label>
+                    <input type="text" [(ngModel)]="editModel.client_nom" (ngModelChange)="onClientChange()" placeholder="Nom de l'entreprise" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">SIRET</label>
-                    <input type="text" [(ngModel)]="editModel.client_siret" (blur)="onClientSiretBlur()" (ngModelChange)="onClientSiretChange()" placeholder="12345678901234" maxlength="14" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
-                    <small style="color: #888; font-size: 12px; margin-top: 4px; display: block;">Saisissez le SIRET pour auto-remplir</small>
-                    <div *ngIf="clientSiretMessage" style="margin-top: 8px; padding: 8px 12px; border-radius: 4px; font-size: 12px;" [style.background-color]="clientSiretMessage.includes('✅') ? '#d4edda' : '#f8d7da'" [style.color]="clientSiretMessage.includes('✅') ? '#155724' : '#721c24'" [style.border]="clientSiretMessage.includes('✅') ? '1px solid #c3e6cb' : '1px solid #f5c6cb'">
+                    <label>SIRET</label>
+                    <input type="text" [(ngModel)]="editModel.client_siret" (blur)="onClientSiretBlur()" (ngModelChange)="onClientSiretChange()" placeholder="12345678901234" maxlength="14" />
+                    <small>Saisissez le SIRET pour auto-remplir</small>
+                    <div *ngIf="clientSiretMessage" class="lookup-message" [class.success]="clientSiretMessage.includes('✅')" [class.error]="clientSiretMessage.includes('⚠️') || clientSiretMessage.includes('introuvable')">
                       {{ clientSiretMessage }}
                     </div>
                   </div>
                   <div class="form-field" style="grid-column: 1 / -1;">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Raison sociale</label>
-                    <input type="text" [(ngModel)]="editModel.client_raison_sociale" (ngModelChange)="onClientChange()" placeholder="Raison sociale" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Raison sociale</label>
+                    <input type="text" [(ngModel)]="editModel.client_raison_sociale" (ngModelChange)="onClientChange()" placeholder="Raison sociale" />
                   </div>
                   <div class="form-field" style="grid-column: 1 / -1;">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Adresse ligne 1</label>
-                    <input type="text" [(ngModel)]="editModel.client_adresse_ligne1" (ngModelChange)="onClientChange()" placeholder="Numéro et nom de rue" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Adresse ligne 1</label>
+                    <input type="text" [(ngModel)]="editModel.client_adresse_ligne1" (ngModelChange)="onClientChange()" placeholder="Numéro et nom de rue" />
                   </div>
                   <div class="form-field" style="grid-column: 1 / -1;">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Adresse ligne 2 (optionnel)</label>
-                    <input type="text" [(ngModel)]="editModel.client_adresse_ligne2" (ngModelChange)="onClientChange()" placeholder="Complément d'adresse" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Adresse ligne 2 (optionnel)</label>
+                    <input type="text" [(ngModel)]="editModel.client_adresse_ligne2" (ngModelChange)="onClientChange()" placeholder="Complément d'adresse" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Code postal</label>
-                    <input type="text" [(ngModel)]="editModel.client_code_postal" (ngModelChange)="onClientChange()" placeholder="75001" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Code postal</label>
+                    <input type="text" [(ngModel)]="editModel.client_code_postal" (ngModelChange)="onClientChange()" placeholder="75001" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Ville</label>
-                    <input type="text" [(ngModel)]="editModel.client_ville" (ngModelChange)="onClientChange()" placeholder="Paris" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Ville</label>
+                    <input type="text" [(ngModel)]="editModel.client_ville" (ngModelChange)="onClientChange()" placeholder="Paris" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Pays</label>
-                    <input type="text" [(ngModel)]="editModel.client_pays" (ngModelChange)="onClientChange()" placeholder="France" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Pays</label>
+                    <input type="text" [(ngModel)]="editModel.client_pays" (ngModelChange)="onClientChange()" placeholder="France" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Email</label>
-                    <input type="email" [(ngModel)]="editModel.client_email" (ngModelChange)="onClientChange()" placeholder="contact@entreprise.fr" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Email</label>
+                    <input type="email" [(ngModel)]="editModel.client_email" (ngModelChange)="onClientChange()" placeholder="contact@entreprise.fr" />
                   </div>
                 </div>
               </div>
             </div>
 
             <!-- Informations Destinataire (Compte) -->
-            <div class="detail-section" style="margin-bottom: 24px;">
-              <h3 style="color: #ffffff;">Destinataire (Client facturé)</h3>
-              <div class="info-card" style="padding: 20px; background: #1a1a1a; border: 2px solid #333333; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);">
-                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="detail-section">
+              <h3>Destinataire (Client facturé)</h3>
+              <div class="info-card">
+                <div class="form-grid">
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Destinataire / Nom *</label>
-                    <input type="text" [(ngModel)]="editModel.compte_destinataire" (ngModelChange)="onCompteChange()" placeholder="Nom du destinataire" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Destinataire / Nom <span style="color: #ff4444;">*</span></label>
+                    <input type="text" [(ngModel)]="editModel.compte_destinataire" (ngModelChange)="onCompteChange()" placeholder="Nom du destinataire" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">SIRET</label>
-                    <input type="text" [(ngModel)]="editModel.compte_siret" (blur)="onCompteSiretBlur()" (ngModelChange)="onCompteSiretChange()" placeholder="12345678901234" maxlength="14" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
-                    <small style="color: #888; font-size: 12px; margin-top: 4px; display: block;">Saisissez le SIRET pour auto-remplir</small>
-                    <div *ngIf="compteSiretMessage" style="margin-top: 8px; padding: 8px 12px; border-radius: 4px; font-size: 12px;" [style.background-color]="compteSiretMessage.includes('✅') ? '#d4edda' : '#f8d7da'" [style.color]="compteSiretMessage.includes('✅') ? '#155724' : '#721c24'" [style.border]="compteSiretMessage.includes('✅') ? '1px solid #c3e6cb' : '1px solid #f5c6cb'">
+                    <label>SIRET</label>
+                    <input type="text" [(ngModel)]="editModel.compte_siret" (blur)="onCompteSiretBlur()" (ngModelChange)="onCompteSiretChange()" placeholder="12345678901234" maxlength="14" />
+                    <small>Saisissez le SIRET pour auto-remplir</small>
+                    <div *ngIf="compteSiretMessage" class="lookup-message" [class.success]="compteSiretMessage.includes('✅')" [class.error]="compteSiretMessage.includes('⚠️') || compteSiretMessage.includes('introuvable')">
                       {{ compteSiretMessage }}
                     </div>
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Raison sociale</label>
-                    <input type="text" [(ngModel)]="editModel.compte_raison_sociale" (ngModelChange)="onCompteChange()" placeholder="Raison sociale" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Raison sociale</label>
+                    <input type="text" [(ngModel)]="editModel.compte_raison_sociale" (ngModelChange)="onCompteChange()" placeholder="Raison sociale" />
                   </div>
                   <div class="form-field" style="grid-column: 1 / -1;">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Adresse ligne 1</label>
-                    <input type="text" [(ngModel)]="editModel.compte_adresse_ligne1" (ngModelChange)="onCompteChange()" placeholder="Numéro et nom de rue" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Adresse ligne 1</label>
+                    <input type="text" [(ngModel)]="editModel.compte_adresse_ligne1" (ngModelChange)="onCompteChange()" placeholder="Numéro et nom de rue" />
                   </div>
                   <div class="form-field" style="grid-column: 1 / -1;">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Adresse ligne 2 (optionnel)</label>
-                    <input type="text" [(ngModel)]="editModel.compte_adresse_ligne2" (ngModelChange)="onCompteChange()" placeholder="Complément d'adresse" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Adresse ligne 2 (optionnel)</label>
+                    <input type="text" [(ngModel)]="editModel.compte_adresse_ligne2" (ngModelChange)="onCompteChange()" placeholder="Complément d'adresse" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Code postal</label>
-                    <input type="text" [(ngModel)]="editModel.compte_code_postal" (ngModelChange)="onCompteChange()" placeholder="75001" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Code postal</label>
+                    <input type="text" [(ngModel)]="editModel.compte_code_postal" (ngModelChange)="onCompteChange()" placeholder="75001" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Ville</label>
-                    <input type="text" [(ngModel)]="editModel.compte_ville" (ngModelChange)="onCompteChange()" placeholder="Paris" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Ville</label>
+                    <input type="text" [(ngModel)]="editModel.compte_ville" (ngModelChange)="onCompteChange()" placeholder="Paris" />
                   </div>
                   <div class="form-field">
-                    <label style="display: block; font-size: 14px; font-weight: 600; color: #cccccc; margin-bottom: 8px;">Pays</label>
-                    <input type="text" [(ngModel)]="editModel.compte_pays" (ngModelChange)="onCompteChange()" placeholder="France" style="width: 100%; padding: 14px 18px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 15px; min-height: 48px;" />
+                    <label>Pays</label>
+                    <input type="text" [(ngModel)]="editModel.compte_pays" (ngModelChange)="onCompteChange()" placeholder="France" />
                   </div>
                 </div>
               </div>
@@ -318,7 +318,7 @@ import { SiretService } from './siret.service';
               <div class="info-card" style="padding: 20px; background: #1a1a1a; border: 2px solid #333333; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);">
                 <div class="info-row">
                   <span class="label" style="font-size: 16px; font-weight: 600; color: #cccccc;">Moyen de paiement:</span>
-                  <input class="value" style="flex: 1; max-width: 500px; padding: 16px 20px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 16px; font-weight: 500; min-height: 52px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); transition: all 0.2s;" [(ngModel)]="editModel.moyen_paiement" (ngModelChange)="onPaymentChange()" placeholder="Moyen de paiement" />
+                  <input class="value" style="flex: 1; max-width: 500px; padding: 0 8px; border: 2px solid #444444; border-radius: 6px; background: #2a2a2a; color: #ffffff; font-size: 16px; font-weight: 500; min-height: 52px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); transition: all 0.2s;" [(ngModel)]="editModel.moyen_paiement" (ngModelChange)="onPaymentChange()" placeholder="Moyen de paiement" />
                 </div>
               </div>
             </div>
@@ -343,10 +343,12 @@ import { SiretService } from './siret.service';
   `,
   styles: [`
     .detail-container {
-      max-width: 1400px;
+      max-width: 100%;
       margin: 0 auto;
       padding: 32px 24px;
       min-height: 100vh;
+      overflow-x: hidden;
+      box-sizing: border-box;
     }
 
     .loading-state,
@@ -467,67 +469,207 @@ import { SiretService } from './siret.service';
 
     /* Layout pour mode édition avec preview */
     .edit-content {
-      display: grid;
-      grid-template-columns: 1fr 480px;
-      gap: 24px;
-      padding: 20px 0;
+      display: flex;
+      gap: 16px;
+      padding: 24px 0;
       align-items: start;
       margin-top: 24px;
+      max-width: 100%;
+      overflow-x: hidden;
+      box-sizing: border-box;
     }
 
     .edit-form-section {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: calc(100vw - 650px);
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 20px;
       background: transparent;
-      padding: 0;
+      padding: 0 8px 0 0;
+      overflow-x: hidden;
+      box-sizing: border-box;
+    }
+    
+    .edit-form-section .detail-section {
+      margin-bottom: 20px;
+    }
+    
+    .edit-form-section .info-card {
+      padding: 20px;
+      background: #1a1a1a;
+      border: 2px solid #333333;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    
+    .edit-form-section .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    
+    @media (min-width: 768px) {
+      .edit-form-section .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    
+    .edit-form-section .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .edit-form-section label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #cccccc;
+      margin-bottom: 6px;
+    }
+    
+    .edit-form-section input[type="text"],
+    .edit-form-section input[type="email"],
+    .edit-form-section input[type="number"] {
+      width: 100%;
+      padding: 12px 16px;
+      background: #2a2a2a;
+      border: 1px solid #444444;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      box-sizing: border-box;
+    }
+    
+    .edit-form-section input[type="text"]:focus,
+    .edit-form-section input[type="email"]:focus,
+    .edit-form-section input[type="number"]:focus {
+      outline: none;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
+    }
+    
+    .edit-form-section input[type="text"]:hover,
+    .edit-form-section input[type="email"]:hover,
+    .edit-form-section input[type="number"]:hover {
+      border-color: #3a3a3a;
+    }
+    
+    .edit-form-section input::placeholder {
+      color: #666666;
+    }
+    
+    .edit-form-section small {
+      font-size: 12px;
+      color: #888888;
+      margin-top: 4px;
+      display: block;
+    }
+    
+    .edit-form-section h3 {
+      margin: 0 0 16px 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #ffffff;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #333333;
     }
 
     .preview-section {
+      width: 605px;
+      flex-shrink: 0;
+      min-width: 0;
       position: sticky;
-      top: 20px;
+      top: 32px;
+      height: fit-content;
+      margin-left: -200px;
     }
 
     .preview-sticky {
       background: #ffffff;
-      border: 3px solid var(--accent);
-      border-radius: 12px;
-      padding: 32px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-      background: linear-gradient(to bottom, #ffffff, #f8f9fa);
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      width: 100%;
+      box-sizing: border-box;
+      transition: all 0.3s ease;
+    }
+    
+    .preview-sticky:hover {
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .preview-sticky::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .preview-sticky::-webkit-scrollbar-track {
+      background: #f5f5f5;
+      border-radius: 3px;
+    }
+    
+    .preview-sticky::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    
+    .preview-sticky::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
     }
 
     .preview-title {
-      margin: 0 0 28px 0;
-      font-size: 22px;
+      margin: 0 0 24px 0;
+      font-size: 16px;
       font-weight: 700;
-      color: var(--accent);
+      color: #1e293b;
       padding-bottom: 16px;
-      border-bottom: 3px solid var(--accent);
+      border-bottom: 2px solid #e2e8f0;
       text-transform: uppercase;
       letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
+ 
 
     /* Styles pour le tableau des lignes en mode édition */
      .line-item-header,
  .line-item-row {
    display: grid;
    grid-template-columns:
-     3fr   /* Description (réduite) */
-     2fr   /* Quantité (augmentée) */
-     2.5fr /* Prix (augmenté) */
-     1.8fr /* TVA (augmentée) */
-     2fr   /* Total */
-     0.8fr /* Actions */;
-   gap: 16px;
+     2.2fr   /* Description */
+     0.9fr   /* Quantité */
+     1.4fr   /* Prix */
+     0.9fr   /* TVA */
+     1.4fr   /* Total */
+     0.6fr   /* Actions */;
+   gap: 12px;
+   align-items: center;
  }
 
     .line-item-header {
+      display: grid;
+      grid-template-columns:
+        2.2fr   /* Description */
+        0.9fr   /* Quantité */
+        1.4fr   /* Prix */
+        0.9fr   /* TVA */
+        1.4fr   /* Total */
+        0.6fr   /* Actions */;
+      gap: 12px;
       font-weight: 700;
       color: #ffffff;
-      font-size: 15px;
+      font-size: 14px;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       padding: 18px 20px;
       border-bottom: 2px solid #555555;
       margin-bottom: 16px;
@@ -535,6 +677,7 @@ import { SiretService } from './siret.service';
       border-radius: 8px;
       border: 2px solid #333333;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      align-items: center;
     }
 
     .line-item-row:focus-within {
@@ -543,14 +686,15 @@ import { SiretService } from './siret.service';
 }
 
     .line-item-row {
-      padding: 20px;
+      padding: 16px;
       background: #1a1a1a;
       border-radius: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       border: 2px solid #333333;
       transition: all 0.2s ease;
-      min-height: 80px;
+      min-height: 60px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      align-items: center;
     }
 
     .line-item-row:hover {
@@ -565,18 +709,26 @@ import { SiretService } from './siret.service';
 
     .line-item-row input {
       width: 100%;
-      padding: 14px 18px;
+      padding: 0 12px;
       border: 2px solid #444444;
       border-radius: 6px;
       background: #2a2a2a;
       color: #ffffff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 500;
       transition: all 0.2s ease;
       min-width: 0;
-      line-height: 1.5;
+      line-height: 1.6;
       min-height: 48px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      text-align: left;
+    }
+    
+    .line-item-row .col-qty input,
+    .line-item-row .col-price input,
+    .line-item-row .col-tva input {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     .line-item-row input::placeholder {
@@ -603,38 +755,53 @@ import { SiretService } from './siret.service';
     .line-item-row input[type="number"] {
       text-align: right;
       font-variant-numeric: tabular-nums;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 600;
       color: #ffffff;
-      padding-right: 18px;
+      padding-right: 12px;
     }
 
     .line-item-row .col-desc input {
-      min-width: 200px;
+      min-width: 0;
+      width: 100%;
       font-size: 15px;
       font-weight: 500;
       color: #ffffff;
       letter-spacing: 0.2px;
-      padding: 12px 16px;
-      min-height: 44px;
+      padding: 0 12px;
+      min-height: 48px;
     }
 
     .line-item-row .col-qty input,
     .line-item-row .col-price input,
     .line-item-row .col-tva input {
-      font-size: 17px;
+      min-width: 0;
+      width: 100%;
+      font-size: 16px;
       font-weight: 600;
-      min-width: 100px;
-      padding: 16px 20px;
-      min-height: 52px;
+      padding: 0 12px;
+      min-height: 48px;
+    }
+    
+    .line-item-row .col-total {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: right;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      font-variant-numeric: tabular-nums;
     }
 
     .line-item-row .col-qty input,
     .line-item-row .col-price input,
     .line-item-row .col-tva input {
-      font-size: 17px;
+      font-size: 15px;
       font-weight: 600;
-      min-width: 100px;
+      min-width: 0;
+      width: 100%;
     }
 
     .line-item-row .col-total {
@@ -643,7 +810,7 @@ import { SiretService } from './siret.service';
       color: #ffffff;
       font-size: 18px;
       font-variant-numeric: tabular-nums;
-      padding: 16px 20px;
+      padding: 0 8px;
       min-height: 52px;
       display: flex;
       align-items: center;
@@ -661,7 +828,7 @@ import { SiretService } from './siret.service';
     }
 
     .line-item-row .btn-secondary {
-      padding: 14px 18px;
+      padding: 0 8px;
       font-size: 18px;
       border-radius: 6px;
       transition: all 0.2s ease;
@@ -705,15 +872,71 @@ import { SiretService } from './siret.service';
   }
 }
 
+    @media (max-width: 1400px) {
+      .preview-section {
+        width: 520px;
+      }
+      
+      .edit-form-section {
+        max-width: calc(100vw - 560px);
+      }
+    }
+    
+    @media (max-width: 1300px) {
+      .edit-form-section {
+        max-width: calc(100vw - 540px);
+      }
+    }
 
     @media (max-width: 1200px) {
       .edit-content {
-        grid-template-columns: 1fr;
+        flex-direction: column;
+        gap: 32px;
       }
 
       .preview-section {
+        width: 100%;
         position: relative;
         top: 0;
+        order: -1;
+      }
+      
+      .edit-form-section {
+        max-width: 100%;
+      }
+      
+      .preview-sticky {
+        max-height: none;
+      }
+    }
+    
+    @media (max-width: 992px) {
+      .edit-content {
+        gap: 24px;
+      }
+      
+      .preview-sticky {
+        padding: 20px;
+        border-radius: 12px;
+      }
+      
+      .preview-title {
+        font-size: 14px;
+        margin-bottom: 20px;
+        padding-bottom: 12px;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .preview-sticky {
+        padding: 16px;
+        border-radius: 10px;
+      }
+      
+      .preview-title {
+        font-size: 13px;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
       }
     }
 
@@ -935,6 +1158,7 @@ export class InvoiceDetailComponent implements OnInit {
           description: a.description || a.nom || '',
           qty: Number(a.quantite || a.qty || 1),
           unitPrice: Number(a.prix_unitaire || a.unitPrice || 0),
+          unite: (a as any).article?.unite || (a as any).unite || 'unité',
           tva: Number(a.tva || 20)
         }));
         console.log('[LOAD] 📦 Produits normalisés pour le service:', svcProducts.length, 'produits');
@@ -1061,6 +1285,7 @@ export class InvoiceDetailComponent implements OnInit {
           quantite: parseFloat(a.quantite) || 1,
           prix_unitaire: parseFloat(a.prix_unitaire) || parseFloat((a as any).unitPrice) || 0,
           tva: parseFloat(a.tva) || 20,
+          unite: (a as any).article?.unite || (a as any).unite || 'unité',
           articleId: (a as any).article?.id ? Number((a as any).article.id) : ((a as any).articleId ? Number((a as any).articleId) : undefined),
         }))
       : (this.invoice.products || []).map((p: any) => ({
@@ -1068,6 +1293,7 @@ export class InvoiceDetailComponent implements OnInit {
           quantite: parseFloat(p.qty) || parseFloat(p.quantity) || 1,
           prix_unitaire: parseFloat(p.unitPrice) || parseFloat(p.prix_unitaire) || 0,
           tva: parseFloat((p as any).tva) || 20,
+          unite: (p as any).unite || 'unité',
           articleId: (p as any).articleId ? Number((p as any).articleId) : undefined,
         }));
     
@@ -1085,23 +1311,37 @@ export class InvoiceDetailComponent implements OnInit {
     // push editable lines into shared InvoiceService so preview and totals update live
     const svcProducts = (this.editModel.products || []).map((p: any, idx: number) => ({
       id: p.articleId ? String(p.articleId) : (p.id || `tmp-${idx}`),
+      articleId: p.articleId ? Number(p.articleId) : undefined,
       description: p.description || '',
       qty: Number(p.quantite || p.qty || 1),
       unitPrice: Number(p.prix_unitaire || p.unitPrice || 0),
+      unite: p.unite || 'unité',
       tva: Number(p.tva || 20)
     }));
     console.log('[EDIT] 📦 Mise à jour du service avec', svcProducts.length, 'produits pour le preview');
     this.svc.setProducts(svcProducts);
     
-    // set customer for preview
+    // set customer for preview - Utiliser les données de editModel
     this.svc.setCustomer({
-      name: this.editModel.clientName || this.invoice.client?.nom || this.invoice.client?.name || '',
-      destinataire_facture: this.editModel.clientName || this.invoice.compte?.destinataire_facture || this.invoice.client?.nom || '',
-      raison_sociale: this.invoice.compte?.raison_sociale || '',
-      siret: this.invoice.compte?.siret || '',
-      adresse_ligne1: this.invoice.compte?.adresse_ligne1 || '',
-      code_postal: this.invoice.compte?.code_postal || '',
-      ville: this.invoice.compte?.ville || '',
+      // Informations émetteur (client)
+      name: this.editModel.client_nom || this.invoice.client?.nom || this.invoice.client?.name || '',
+      siret: this.editModel.client_siret || this.invoice.client?.siret || '',
+      raison_sociale: this.editModel.client_raison_sociale || this.invoice.client?.raison_sociale || '',
+      adresse_ligne1: this.editModel.client_adresse_ligne1 || this.invoice.client?.adresse_ligne1 || '',
+      adresse_ligne2: this.editModel.client_adresse_ligne2 || this.invoice.client?.adresse_ligne2 || '',
+      code_postal: this.editModel.client_code_postal || this.invoice.client?.code_postal || '',
+      ville: this.editModel.client_ville || this.invoice.client?.ville || '',
+      pays: this.editModel.client_pays || this.invoice.client?.pays || 'France',
+      email: this.editModel.client_email || this.invoice.client?.email || '',
+      // Informations destinataire (compte)
+      destinataire_facture: this.editModel.compte_destinataire || this.invoice.compte?.destinataire_facture || '',
+      compte_siret: this.editModel.compte_siret || this.invoice.compte?.siret || '',
+      compte_raison_sociale: this.editModel.compte_raison_sociale || this.invoice.compte?.raison_sociale || '',
+      compte_adresse_ligne1: this.editModel.compte_adresse_ligne1 || this.invoice.compte?.adresse_ligne1 || '',
+      compte_adresse_ligne2: this.editModel.compte_adresse_ligne2 || this.invoice.compte?.adresse_ligne2 || '',
+      compte_code_postal: this.editModel.compte_code_postal || this.invoice.compte?.code_postal || '',
+      compte_ville: this.editModel.compte_ville || this.invoice.compte?.ville || '',
+      compte_pays: this.editModel.compte_pays || this.invoice.compte?.pays || 'France',
       clientId: this.invoice.clientId
     });
     
@@ -1124,6 +1364,7 @@ export class InvoiceDetailComponent implements OnInit {
         description: a.description || a.nom || '',
         qty: Number(a.quantite || a.qty || 1),
         unitPrice: Number(a.prix_unitaire || a.unitPrice || 0),
+        unite: (a as any).article?.unite || (a as any).unite || 'unité',
         tva: Number(a.tva || 20)
       }));
       console.log('[CANCEL] 📦 Restauration de', svcProducts.length, 'produits dans le service');
@@ -1293,6 +1534,7 @@ export class InvoiceDetailComponent implements OnInit {
       description: p.description || '',
       qty: Number(p.quantite || p.qty || 1),
       unitPrice: Number(p.prix_unitaire || p.unitPrice || 0),
+      unite: p.unite || 'unité',
       tva: Number(p.tva || 20)
     }));
     
@@ -1322,6 +1564,12 @@ export class InvoiceDetailComponent implements OnInit {
     
     console.log('[PREVIEW] 🔄 Mise à jour du preview avec', svcProducts.length, 'produits');
     this.svc.setProducts(svcProducts);
+    
+    // Mettre à jour le moyen de paiement
+    if (this.editModel.moyen_paiement) {
+      this.svc.setPayment(this.editModel.moyen_paiement);
+    }
+    
     this.svc.recalcTotals();
     console.log('[PREVIEW] ✅ Preview mis à jour');
   }
@@ -1334,13 +1582,14 @@ export class InvoiceDetailComponent implements OnInit {
     
     this.editModel.products = this.editModel.products || [];
     const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    const newLine = { 
-      id: tmpId, 
-      description: '', 
-      quantite: 1, 
-      prix_unitaire: 0, 
-      tva: 20, 
-      articleId: undefined 
+    const newLine = {
+      id: tmpId,
+      description: '',
+      quantite: 1,
+      prix_unitaire: 0,
+      tva: 20,
+      unite: 'unité',
+      articleId: undefined
     };
     
     console.log('[ADD] ➕ Ajout d\'une nouvelle ligne:', newLine);

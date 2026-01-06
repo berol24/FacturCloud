@@ -47,33 +47,6 @@ import { InvoiceService } from './invoice.service';
         </div>
 
         <div class="review-section">
-          <h3>Produits et services</h3>
-          <div class="products-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Désignation</th>
-                  <th class="text-right">Qté</th>
-                  <th class="text-right">Prix unitaire</th>
-                  <th class="text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let product of svc.invoice().products">
-                  <td>{{ product.description }}</td>
-                  <td class="text-right">{{ product.qty }}</td>
-                  <td class="text-right">{{ product.unitPrice | number:'1.2-2' }} €</td>
-                  <td class="text-right">{{ (product.qty * product.unitPrice) | number:'1.2-2' }} €</td>
-                </tr>
-                <tr *ngIf="svc.invoice().products.length === 0">
-                  <td colspan="4" class="text-center muted">Aucun produit ajouté</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="review-section">
           <h3>Totaux</h3>
           <div class="totals-card">
             <div class="total-row">
@@ -137,116 +110,89 @@ import { InvoiceService } from './invoice.service';
     .review-content {
       display: flex;
       flex-direction: column;
-      gap: 24px;
-      margin-bottom: 32px;
+      gap: 32px;
+      margin-bottom: 40px;
     }
 
     .review-section h3 {
-      margin: 0 0 16px 0;
-      font-size: 18px;
-      font-weight: 600;
+      margin: 0 0 20px 0;
+      font-size: 20px;
+      font-weight: 700;
       color: var(--accent);
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border);
     }
 
     .info-card {
       background: var(--bg-secondary);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
     }
 
     .info-row {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 16px;
+      gap: 20px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
     }
 
     .info-row .label {
-      font-weight: 500;
+      font-weight: 600;
       color: var(--muted);
-      min-width: 100px;
+      min-width: 140px;
+      font-size: 14px;
     }
 
     .info-row .value {
       color: var(--accent);
       text-align: right;
       flex: 1;
-    }
-
-    .products-table {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .products-table table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    .products-table th {
-      background: var(--card);
-      padding: 12px 16px;
-      text-align: left;
-      font-weight: 600;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--muted);
-      border-bottom: 2px solid var(--border);
-    }
-
-    .products-table th.text-right {
-      text-align: right;
-    }
-
-    .products-table td {
-      padding: 16px;
-      border-bottom: 1px solid var(--border);
-      color: var(--accent);
-    }
-
-    .products-table td.text-right {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .products-table tr:last-child td {
-      border-bottom: none;
+      font-size: 14px;
+      font-weight: 500;
     }
 
     .totals-card {
       background: var(--bg-secondary);
-      border: 1px solid var(--border);
+      border: 2px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 24px 28px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     }
 
     .total-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 14px;
+      font-size: 15px;
+      padding: 8px 0;
     }
 
     .total-row.final {
-      padding-top: 12px;
-      border-top: 2px solid var(--border);
-      font-size: 18px;
+      padding-top: 16px;
+      margin-top: 8px;
+      border-top: 3px solid var(--border);
+      font-size: 20px;
       font-weight: 700;
     }
 
     .total-row strong {
-      font-weight: 600;
+      font-weight: 700;
       color: var(--accent);
+      font-variant-numeric: tabular-nums;
     }
 
     .form-actions {

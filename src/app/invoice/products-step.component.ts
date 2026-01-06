@@ -269,7 +269,7 @@ import { InvoiceService } from './invoice.service';
 
     input {
       width: 100%;
-      padding: 12px 16px;
+      padding: 12px 5px;
       background: #1a1a1a;
       border: 1px solid #2a2a2a;
       border-radius: 8px;

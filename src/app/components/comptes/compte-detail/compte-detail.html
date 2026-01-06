@@ -192,4 +192,19 @@
     </section>
 
   </div>
+
+  <!-- Modal -->
+  <app-modal
+    [isOpen]="modalState.isOpen"
+    [type]="modalState.options?.type || 'info'"
+    [title]="modalState.options?.title || ''"
+    [message]="modalState.options?.message || ''"
+    [showClose]="modalState.options?.showClose !== false"
+    [showConfirm]="modalState.options?.showConfirm !== false"
+    [showCancel]="modalState.options?.showCancel !== false"
+    [confirmText]="modalState.options?.confirmText || 'OK'"
+    [cancelText]="modalState.options?.cancelText || 'Annuler'"
+    (closed)="modalService.hide()"
+    (confirmed)="modalService.hide()"
+  ></app-modal>
 </div>
