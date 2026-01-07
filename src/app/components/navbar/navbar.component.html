@@ -25,6 +25,32 @@
 
     <!-- Right Section -->
     <div class="navbar-actions">
+      <!-- Company Selector -->
+      <div class="company-selector" *ngIf="isLoggedIn() && companies.length > 0">
+        <button 
+          class="btn-company-selector" 
+          (click)="toggleCompanyDropdown()"
+          [class.active]="isCompanyDropdownOpen">
+          <span class="company-icon">🏢</span>
+          <span class="company-name">{{ getCurrentCompanyName() }}</span>
+          <span class="dropdown-arrow">▼</span>
+        </button>
+        <div class="company-dropdown" *ngIf="isCompanyDropdownOpen">
+          <div 
+            *ngFor="let company of companies" 
+            class="company-option"
+            [class.selected]="company.id === selectedCompanyId"
+            (click)="onCompanyChange(company.id)">
+            <span class="company-option-name">{{ company.nom }}</span>
+            <span class="company-option-role">{{ company.role }}</span>
+            <span class="company-option-check" *ngIf="company.id === selectedCompanyId">✓</span>
+          </div>
+        </div>
+      </div>
+      <a routerLink="/profile" class="btn-profile" *ngIf="isLoggedIn()" title="Mon profil">
+        <span class="profile-icon">👤</span>
+        <span class="profile-text">Profil</span>
+      </a>
       <button routerLink="/create-invoice" class="btn-new-invoice">
         Nouvelle Facture
       </button>

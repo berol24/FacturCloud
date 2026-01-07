@@ -8,6 +8,7 @@ export interface CreateSubUserDto {
   nom: string;
   email: string;
   password: string;
+  clientIds?: number[];
 }
 
 export interface SubUser {
@@ -103,6 +104,58 @@ export class UserManagementService {
   deleteUser(userId: number): Observable<any> {
     return this.http.delete(
       `${this.apiUrl}/users/${userId}`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  /**
+   * Ajouter un utilisateur existant à une entreprise
+   */
+  addUserToCompany(clientId: number, userId: number, role: 'Admin' | 'Utilisateur' = 'Utilisateur'): Observable<any> {
+    return this.http.post(
+      `${this.apiUrl}/${clientId}/users/${userId}`,
+      { role },
+      { headers: this.getHeaders() }
+    );
+  }
+
+  /**
+   * Retirer un utilisateur d'une entreprise
+   */
+  removeUserFromCompany(clientId: number, userId: number): Observable<any> {
+    return this.http.delete(
+      `${this.apiUrl}/${clientId}/users/${userId}`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  /**
+   * Récupérer toutes les entreprises de l'utilisateur connecté
+   */
+  getMyCompanies(): Observable<any[]> {
+    return this.http.get<any[]>(
+      `${this.apiUrl}/my-companies`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  /**
+   * Mettre à jour un utilisateur
+   */
+  updateUser(userId: number, userData: { prenom?: string; nom?: string; email?: string }): Observable<any> {
+    return this.http.put(
+      `${this.apiUrl}/users/${userId}`,
+      userData,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  /**
+   * Récupérer les entreprises d'un utilisateur
+   */
+  getUserCompanies(userId: number): Observable<any[]> {
+    return this.http.get<any[]>(
+      `${this.apiUrl}/users/${userId}/companies`,
       { headers: this.getHeaders() }
     );
   }

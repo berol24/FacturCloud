@@ -43,6 +43,35 @@ export class AuthService {
   saveTokens(tokens: LoginResponse) {
     localStorage.setItem('access_token', tokens.access_token);
     localStorage.setItem('refresh_token', tokens.refresh_token);
+    
+    // Après connexion, charger et filtrer les entreprises pour ne garder que celles affectées à l'utilisateur
+    // Le JWT contient déjà les entreprises, mais on peut aussi les charger depuis l'API
+    // pour s'assurer qu'on a les bonnes données
+    this.loadAndFilterUserCompanies();
+  }
+
+  /**
+   * Charger et filtrer les entreprises de l'utilisateur après connexion
+   * Ne garde que les entreprises auxquelles l'utilisateur est affilié
+   */
+  private loadAndFilterUserCompanies(): void {
+    // Le JWT contient déjà les entreprises de l'utilisateur
+    // On les utilise directement car elles sont déjà filtrées côté backend
+    const userInfo = this.getUserInfo();
+    if (userInfo && userInfo.clients) {
+      // Stocker les entreprises dans localStorage pour utilisation future
+      const companies = userInfo.clients.map((c: any) => ({
+        id: c.clientId || c.id,
+        nom: c.nom || `Entreprise ${c.clientId || c.id}`,
+        role: c.role || 'Utilisateur'
+      }));
+      localStorage.setItem('userCompanies', JSON.stringify(companies));
+      
+      // Définir la première entreprise comme entreprise active par défaut
+      if (companies.length > 0) {
+        this.setCurrentClientId(companies[0].id);
+      }
+    }
   }
 
   getAccessToken(): string | null {
@@ -57,23 +86,6 @@ export class AuthService {
     return this.getAccessToken();
   }
 
-  getClientId(): number | null {
-    const token = this.getToken();
-    if (!token) return null;
-
-    try {
-      // Décoder le token JWT (format: header.payload.signature)
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      console.log('🔍 Token payload:', payload);
-      // Le clientId peut être dans différentes propriétés selon votre backend
-      const clientId = payload.clientId || payload.clients?.[0]?.clientId || payload.client_id || payload.sub || null;
-      console.log('🔍 ClientId extracted:', clientId);
-      return clientId;
-    } catch (error) {
-      console.error('Error decoding token:', error);
-      return null;
-    }
-  }
 
   isLoggedIn(): boolean {
     const token = this.getToken();
@@ -138,6 +150,61 @@ export class AuthService {
     }
 
     return null;
+  }
+
+  /**
+   * Get all clients/companies for the current user
+   */
+  getAllClients(): any[] {
+    const userInfo = this.getUserInfo();
+    if (!userInfo) return [];
+
+    if (userInfo.isSaasAdmin) return [];
+
+    return userInfo.clients || [];
+  }
+
+  /**
+   * Get the currently selected clientId from localStorage
+   */
+  getCurrentClientId(): number | null {
+    const stored = localStorage.getItem('currentClientId');
+    if (stored) {
+      const clientId = parseInt(stored, 10);
+      if (!isNaN(clientId)) {
+        // Vérifier que l'utilisateur a toujours accès à ce client
+        const clients = this.getAllClients();
+        if (clients.some((c: any) => (c.clientId || c.id) === clientId)) {
+          return clientId;
+        }
+      }
+    }
+    // Fallback: utiliser le premier client
+    return this.getFirstClientId();
+  }
+
+  /**
+   * Set the currently selected clientId
+   */
+  setCurrentClientId(clientId: number | null): void {
+    if (clientId) {
+      // Vérifier que l'utilisateur a accès à ce client
+      const clients = this.getAllClients();
+      if (clients.some((c: any) => (c.clientId || c.id) === clientId)) {
+        localStorage.setItem('currentClientId', clientId.toString());
+      } else {
+        console.warn('Tentative de sélectionner un client auquel l\'utilisateur n\'a pas accès');
+      }
+    } else {
+      localStorage.removeItem('currentClientId');
+    }
+  }
+
+  /**
+   * Get clientId - uses current selection or falls back to first client
+   */
+  getClientId(): number | null {
+    return this.getCurrentClientId() || this.getFirstClientId();
   }
 
   /**

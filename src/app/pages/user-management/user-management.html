@@ -44,6 +44,13 @@
 
         <div class="user-actions">
           <button 
+            class="btn-edit" 
+            (click)="editUser(user)"
+            title="Modifier"
+          >
+            ✏️
+          </button>
+          <button 
             *ngIf="user.role !== 'Admin'" 
             class="btn-delete" 
             (click)="deleteUser(user)"
@@ -176,6 +183,34 @@
           </small>
         </div>
 
+        <!-- SÉLECTION D'ENTREPRISES -->
+        <div class="input-group" *ngIf="availableCompanies.length > 0">
+          <label>Entreprises <span class="required">*</span></label>
+          <p class="form-hint">Sélectionnez une ou plusieurs entreprises pour cet utilisateur</p>
+          <div class="companies-selection">
+            <div 
+              *ngFor="let company of availableCompanies" 
+              class="company-checkbox"
+              (click)="toggleCompanySelection(company.id)"
+            >
+              <input
+                type="checkbox"
+                [checked]="isCompanySelected(company.id)"
+                [id]="'company-' + company.id"
+                (change)="toggleCompanySelection(company.id)"
+                (click)="$event.stopPropagation()"
+              />
+              <label [for]="'company-' + company.id" class="company-label">
+                <span class="company-name">{{ company.nom }}</span>
+                <span class="company-badge" *ngIf="company.role === 'Admin'">Admin</span>
+              </label>
+            </div>
+          </div>
+          <small class="error" *ngIf="selectedCompanyIds.length === 0 && (newUser.prenom || newUser.nom || newUser.email)">
+            Veuillez sélectionner au moins une entreprise
+          </small>
+        </div>
+
         <!-- BOUTONS -->
         <div class="form-actions">
           <button type="button" class="btn-cancel" (click)="closeModal()">
@@ -184,13 +219,106 @@
           <button
             type="submit"
             class="btn-submit"
-            [disabled]="!isFormValid() || isLoading"
+            [disabled]="!isFormValid() || isLoading || selectedCompanyIds.length === 0"
             [class.loading]="isLoading"
             [class.success]="isSuccess"
           >
             <span class="btn-text" *ngIf="!isLoading && !isSuccess">Créer l'utilisateur</span>
             <span class="btn-loader" *ngIf="isLoading"></span>
             <span class="btn-text" *ngIf="isSuccess">✓ Utilisateur créé</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL D'ÉDITION -->
+  <div *ngIf="editingUser" class="modal-overlay" (click)="cancelEdit()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Modifier l'utilisateur</h2>
+        <button class="close-btn" (click)="cancelEdit()">×</button>
+      </div>
+
+      <form class="user-form" (ngSubmit)="saveEditUser()">
+        <!-- PRÉNOM -->
+        <div class="input-group">
+          <label>Prénom <span class="required">*</span></label>
+          <input
+            type="text"
+            name="editPrenom"
+            placeholder="Jean"
+            [(ngModel)]="editUserForm.prenom"
+            required
+            minlength="2"
+          />
+        </div>
+
+        <!-- NOM -->
+        <div class="input-group">
+          <label>Nom <span class="required">*</span></label>
+          <input
+            type="text"
+            name="editNom"
+            placeholder="Dupont"
+            [(ngModel)]="editUserForm.nom"
+            required
+            minlength="2"
+          />
+        </div>
+
+        <!-- EMAIL -->
+        <div class="input-group">
+          <label>Email <span class="required">*</span></label>
+          <input
+            type="email"
+            name="editEmail"
+            placeholder="jean.dupont@example.com"
+            [(ngModel)]="editUserForm.email"
+            required
+          />
+        </div>
+
+        <!-- SÉLECTION DES ENTREPRISES -->
+        <div class="input-group" *ngIf="isAdmin && availableCompanies.length > 0">
+          <label>Entreprises <span class="required">*</span></label>
+          <div class="form-hint">Sélectionnez les entreprises auxquelles cet utilisateur sera affilié</div>
+          <div class="companies-selection">
+            <div 
+              *ngFor="let company of availableCompanies" 
+              class="company-checkbox"
+              (click)="toggleEditCompanySelection(company.id)">
+              <input
+                type="checkbox"
+                [checked]="isEditCompanySelected(company.id)"
+                [id]="'edit-company-' + company.id"
+                (change)="toggleEditCompanySelection(company.id)"
+                (click)="$event.stopPropagation()"
+              />
+              <label [for]="'edit-company-' + company.id" class="company-label">
+                <span class="company-name">{{ company.nom }}</span>
+                <span class="company-badge" *ngIf="company.role === 'Admin'">Admin</span>
+              </label>
+            </div>
+          </div>
+          <small class="error" *ngIf="editSelectedCompanyIds.length === 0 && editUserForm.prenom">
+            Veuillez sélectionner au moins une entreprise
+          </small>
+        </div>
+
+        <!-- BOUTONS -->
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" (click)="cancelEdit()">
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="btn-submit"
+            [disabled]="!editUserForm.prenom || !editUserForm.nom || !editUserForm.email || isLoading || (isAdmin && editSelectedCompanyIds.length === 0)"
+            [class.loading]="isLoading"
+          >
+            <span class="btn-text" *ngIf="!isLoading">Enregistrer</span>
+            <span class="btn-loader" *ngIf="isLoading"></span>
           </button>
         </div>
       </form>

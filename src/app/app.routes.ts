@@ -11,6 +11,8 @@ import { InvoiceListComponent } from './invoice/invoice-list.component';
 import { InvoiceDetailComponent } from './invoice/invoice-detail.component';
 import { UserManagementComponent } from './pages/user-management/user-management';
 import { ArticlesComponent } from './pages/articles/articles.component';
+import { ProfileComponent } from './pages/profile/profile';
+import { CreateCompanyComponent } from './pages/create-company/create-company';
 import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
@@ -74,6 +76,16 @@ export const routes: Routes = [
   {
     path: 'articles',
     component: ArticlesComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'profile',
+    component: ProfileComponent,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'create-company',
+    component: CreateCompanyComponent,
     canActivate: [authGuard],
   },
 ];
