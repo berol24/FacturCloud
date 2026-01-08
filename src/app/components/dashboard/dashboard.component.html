@@ -1,0 +1,82 @@
+<div class="dashboard-container">
+  <div class="dashboard-header">
+    <h1>Tableau de Bord</h1>
+    <p class="subtitle">Bienvenue sur votre tableau de bord de facturation</p>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Main Content -->
+  <div *ngIf="!isLoading">
+    <!-- Quick Actions -->
+    <app-quick-actions
+      (newInvoice)="onNewInvoice()"
+      (newClient)="onNewClient()"
+    />
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <app-stats-card
+        title="Factures Brouillon"
+        [value]="stats?.draftInvoices ?? 0"
+        icon="📝"
+        color="warning"
+      />
+      <app-stats-card
+        title="Factures Publiées"
+        [value]="stats?.publishedInvoices ?? 0"
+        icon="✓"
+        color="success"
+      />
+      <app-stats-card
+        title="CA du Mois"
+        [value]="'€ ' + (stats?.monthlyTotal ?? 0).toFixed(2)"
+        icon="💰"
+        color="info"
+      />
+      <app-stats-card
+        title="Clients"
+        [value]="stats?.totalClientsCount ?? 0"
+        icon="👥"
+        color="primary"
+      />
+      <app-stats-card
+        title="Factures Impayées"
+        [value]="stats?.unpaidInvoices ?? 0"
+        icon="⚠️"
+        color="danger"
+      />
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-grid" *ngIf="monthlyRevenue.length > 0 || invoiceStateBreakdown.length > 0">
+      <app-revenue-chart
+        *ngIf="monthlyRevenue.length > 0"
+        [data]="monthlyRevenue"
+      />
+      <app-state-chart
+        *ngIf="invoiceStateBreakdown.length > 0"
+        [data]="invoiceStateBreakdown"
+      />
+    </div>
+
+    <!-- Recent Invoices -->
+    <app-recent-invoices
+      *ngIf="recentInvoices.length > 0"
+      [invoices]="recentInvoices"
+      [showingAll]="showingAllInvoices"
+      (viewAll)="toggleInvoicesView()"
+      (viewInvoice)="onViewInvoice($event)"
+      (editInvoice)="onEditInvoice($event)"
+      (downloadPdf)="onDownloadPdf($event)"
+    />
+
+    <!-- No Data Message -->
+    <div *ngIf="!stats && recentInvoices.length === 0" class="no-data">
+      <p>Aucune donnée disponible</p>
+    </div>
+  </div>
+</div>

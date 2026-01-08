@@ -1,0 +1,444 @@
+<div class="page-container">
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-top">
+      <button class="back-btn" (click)="goBack()">
+        ← Retour au dashboard
+      </button>
+      <a routerLink="/create-company" class="btn-create-company-header" *ngIf="isAdmin">
+        + Créer une entreprise
+      </a>
+    </div>
+    <h1>Mon Profil</h1>
+    <p class="subtitle">Gérez vos informations personnelles</p>
+  </div>
+
+  <!-- PROFILE CONTENT -->
+  <div *ngIf="profile" class="profile-content">
+    <!-- Sélecteur d'entreprise (visible pour tous les utilisateurs) -->
+    <div class="profile-section" *ngIf="profile.clients && profile.clients.length > 0">
+      <h2>Entreprise active</h2>
+      <div class="form-group">
+        <label for="selectedCompany">Sélectionner l'entreprise à afficher</label>
+        <select
+          id="selectedCompany"
+          [(ngModel)]="currentClientId"
+          (ngModelChange)="onCompanyChange($event)"
+          class="form-input"
+        >
+          <option *ngFor="let client of profile.clients" [value]="client.id">
+            {{ client.nom }} ({{ client.role }})
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Informations personnelles -->
+    <div class="profile-section">
+      <div class="section-header">
+        <h2>Informations personnelles</h2>
+        <button
+          *ngIf="!isEditingProfile"
+          class="btn-edit-profile"
+          (click)="toggleEditProfile()"
+        >
+          ✏️ Modifier
+        </button>
+      </div>
+      
+      <!-- Mode lecture -->
+      <div *ngIf="!isEditingProfile" class="profile-read-mode">
+        <div class="info-row">
+          <span class="info-label">Prénom</span>
+          <span class="info-value">{{ profile.prenom || 'Non renseigné' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Nom</span>
+          <span class="info-value">{{ profile.nom || 'Non renseigné' }}</span>
+        </div>
+      </div>
+
+      <!-- Mode édition -->
+      <div *ngIf="isEditingProfile" class="profile-edit-mode">
+        <div class="form-group">
+          <label for="prenom">Prénom</label>
+          <input
+            type="text"
+            id="prenom"
+            [(ngModel)]="profileForm.prenom"
+            placeholder="Votre prénom"
+            class="form-input"
+          />
+        </div>
+        <div class="form-group">
+          <label for="nom">Nom</label>
+          <input
+            type="text"
+            id="nom"
+            [(ngModel)]="profileForm.nom"
+            placeholder="Votre nom"
+            class="form-input"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn-save"
+            (click)="saveProfile()"
+            [disabled]="isSaving"
+          >
+            <span *ngIf="!isSaving">Enregistrer</span>
+            <span *ngIf="isSaving">Enregistrement...</span>
+          </button>
+          <button
+            class="btn-cancel"
+            (click)="toggleEditProfile()"
+            [disabled]="isSaving"
+          >
+            Annuler
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Email (lecture seule pour utilisateurs, modifiable pour admins) -->
+    <div class="profile-section">
+      <h2>Email</h2>
+      <div class="form-group">
+        <label for="email">Adresse email</label>
+        <div class="email-display">
+          <input
+            type="email"
+            id="email"
+            [value]="profile.email"
+            [readonly]="true"
+            class="form-input readonly"
+            placeholder="Votre email"
+          />
+          <span class="readonly-badge" *ngIf="!isAdmin">Lecture seule</span>
+        </div>
+        <p class="form-hint" *ngIf="!isAdmin">
+          Seuls les administrateurs peuvent modifier leur email. Contactez votre administrateur pour changer votre email.
+        </p>
+      </div>
+
+      <!-- Formulaire de modification d'email (uniquement pour admins) -->
+      <div *ngIf="isAdmin">
+        <button
+          class="btn-secondary"
+          (click)="toggleEmailForm()"
+          *ngIf="!showEmailForm"
+        >
+          Modifier mon email
+        </button>
+
+        <div *ngIf="showEmailForm" class="email-form">
+          <div class="form-group">
+            <label for="newEmail">Nouvel email</label>
+            <input
+              type="email"
+              id="newEmail"
+              [(ngModel)]="emailForm.email"
+              placeholder="nouveau.email@example.com"
+              class="form-input"
+            />
+          </div>
+          <div class="form-group">
+            <label for="confirmEmail">Confirmer l'email</label>
+            <input
+              type="email"
+              id="confirmEmail"
+              [(ngModel)]="emailForm.confirmEmail"
+              placeholder="Confirmez le nouvel email"
+              class="form-input"
+            />
+          </div>
+          <div class="form-actions">
+            <button
+              class="btn-save"
+              (click)="saveEmail()"
+              [disabled]="isSavingEmail"
+            >
+              <span *ngIf="!isSavingEmail">Enregistrer l'email</span>
+              <span *ngIf="isSavingEmail">Enregistrement...</span>
+            </button>
+            <button
+              class="btn-cancel"
+              (click)="toggleEmailForm()"
+              [disabled]="isSavingEmail"
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Changement de mot de passe -->
+    <div class="profile-section">
+      <h2>Mot de passe</h2>
+      <button
+        class="btn-secondary"
+        (click)="togglePasswordForm()"
+        *ngIf="!showPasswordForm"
+      >
+        Modifier mon mot de passe
+      </button>
+
+      <div *ngIf="showPasswordForm" class="password-form">
+        <div class="form-group">
+          <label for="currentPassword">Mot de passe actuel</label>
+          <input
+            type="password"
+            id="currentPassword"
+            [(ngModel)]="passwordForm.currentPassword"
+            placeholder="Votre mot de passe actuel"
+            class="form-input"
+          />
+        </div>
+        <div class="form-group">
+          <label for="newPassword">Nouveau mot de passe</label>
+          <input
+            type="password"
+            id="newPassword"
+            [(ngModel)]="passwordForm.newPassword"
+            placeholder="Nouveau mot de passe (min. 6 caractères)"
+            class="form-input"
+          />
+        </div>
+        <div class="form-group">
+          <label for="confirmPassword">Confirmer le nouveau mot de passe</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            [(ngModel)]="passwordForm.confirmPassword"
+            placeholder="Confirmez le nouveau mot de passe"
+            class="form-input"
+          />
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn-save"
+            (click)="savePassword()"
+            [disabled]="isSavingPassword"
+          >
+            <span *ngIf="!isSavingPassword">Enregistrer le mot de passe</span>
+            <span *ngIf="isSavingPassword">Enregistrement...</span>
+          </button>
+          <button
+            class="btn-cancel"
+            (click)="togglePasswordForm()"
+            [disabled]="isSavingPassword"
+          >
+            Annuler
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Informations système -->
+    <div class="profile-section">
+      <h2>Informations système</h2>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="info-label">Rôle</span>
+          <span class="info-value">
+            <span class="badge" [class.badge-admin]="isAdmin" [class.badge-user]="!isAdmin">
+              {{ isAdmin ? 'Administrateur' : 'Utilisateur' }}
+            </span>
+          </span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Statut</span>
+          <span class="info-value">
+            <span class="badge" [class.badge-active]="profile.actif" [class.badge-inactive]="!profile.actif">
+              {{ profile.actif ? 'Actif' : 'Inactif' }}
+            </span>
+          </span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Compte créé le</span>
+          <span class="info-value">{{ profile.createdAt | date: 'dd/MM/yyyy à HH:mm' }}</span>
+        </div>
+        <div class="info-item" *ngIf="profile.updatedAt">
+          <span class="info-label">Dernière modification</span>
+          <span class="info-value">{{ profile.updatedAt | date: 'dd/MM/yyyy à HH:mm' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Entreprises affiliées -->
+    <div class="profile-section">
+      <div class="section-header">
+        <h2>Entreprises affiliées</h2>
+        <a routerLink="/create-company" class="btn-create-company" *ngIf="isAdmin">
+          + Créer une entreprise
+        </a>
+      </div>
+      
+      <!-- Message si aucune entreprise -->
+      <div *ngIf="!profile.clients || profile.clients.length === 0" class="no-companies">
+        <p>Aucune entreprise affiliée</p>
+        <a routerLink="/create-company" class="btn-create-company" *ngIf="isAdmin">
+          + Créer ma première entreprise
+        </a>
+      </div>
+      
+      <!-- Bouton visible même avec des entreprises -->
+      <div class="create-company-action" *ngIf="isAdmin && profile.clients && profile.clients.length > 0">
+        <a routerLink="/create-company" class="btn-create-company-inline">
+          + Ajouter une entreprise
+        </a>
+      </div>
+      <div class="companies-list" *ngIf="profile.clients && profile.clients.length > 0">
+        <div *ngFor="let client of profile.clients" class="company-item">
+          <div class="company-header">
+            <div class="company-info">
+              <span class="company-name">{{ client.nom }}</span>
+              <span class="company-role" [class.role-admin]="client.role === 'Admin'" [class.role-user]="client.role === 'Utilisateur'">
+                {{ client.role }}
+              </span>
+            </div>
+            <button
+              *ngIf="client.role === 'Admin'"
+              class="btn-edit-company"
+              (click)="toggleCompanyForm(client.id)"
+            >
+              {{ showCompanyForm[client.id] ? 'Annuler' : 'Modifier' }}
+            </button>
+          </div>
+
+          <!-- Formulaire de modification d'entreprise (admin uniquement) -->
+          <div *ngIf="client.role === 'Admin' && showCompanyForm[client.id]" class="company-form">
+            <div *ngIf="!companyForms[client.id]" class="loading-company-data">
+              Chargement des données de l'entreprise...
+            </div>
+            <div *ngIf="companyForms[client.id]" class="company-form-content">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Nom de l'entreprise *</label>
+                <input
+                  type="text"
+                  [(ngModel)]="companyForms[client.id].nom"
+                  placeholder="Nom de l'entreprise"
+                  class="form-input"
+                />
+              </div>
+              <div class="form-group">
+                <label>Email</label>
+                <input
+                  type="email"
+                  [(ngModel)]="companyForms[client.id].email"
+                  placeholder="contact@entreprise.fr"
+                  class="form-input"
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>SIRET</label>
+                <input
+                  type="text"
+                  [(ngModel)]="companyForms[client.id].siret"
+                  placeholder="14 chiffres"
+                  maxlength="14"
+                  class="form-input"
+                />
+              </div>
+              <div class="form-group">
+                <label>Raison sociale</label>
+                <input
+                  type="text"
+                  [(ngModel)]="companyForms[client.id].raison_sociale"
+                  placeholder="Raison sociale"
+                  class="form-input"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Adresse ligne 1</label>
+              <input
+                type="text"
+                [(ngModel)]="companyForms[client.id].adresse_ligne1"
+                placeholder="Numéro et nom de rue"
+                class="form-input"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Adresse ligne 2</label>
+              <input
+                type="text"
+                [(ngModel)]="companyForms[client.id].adresse_ligne2"
+                placeholder="Complément d'adresse"
+                class="form-input"
+              />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Code postal</label>
+                <input
+                  type="text"
+                  [(ngModel)]="companyForms[client.id].code_postal"
+                  placeholder="75001"
+                  maxlength="5"
+                  class="form-input"
+                />
+              </div>
+              <div class="form-group">
+                <label>Ville</label>
+                <input
+                  type="text"
+                  [(ngModel)]="companyForms[client.id].ville"
+                  placeholder="Paris"
+                  class="form-input"
+                />
+              </div>
+              <div class="form-group">
+                <label>Pays</label>
+                <input
+                  type="text"
+                  [(ngModel)]="companyForms[client.id].pays"
+                  placeholder="France"
+                  class="form-input"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Commentaire</label>
+              <textarea
+                [(ngModel)]="companyForms[client.id].commentaire"
+                placeholder="Notes complémentaires"
+                class="form-input"
+                rows="3"
+              ></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button
+                class="btn-save"
+                (click)="saveCompany(client.id)"
+                [disabled]="isSavingCompany"
+              >
+                <span *ngIf="!isSavingCompany">Enregistrer les modifications</span>
+                <span *ngIf="isSavingCompany">Enregistrement...</span>
+              </button>
+              <button
+                class="btn-cancel"
+                (click)="toggleCompanyForm(client.id)"
+                [disabled]="isSavingCompany"
+              >
+                Annuler
+              </button>
+            </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

@@ -1,0 +1,219 @@
+<div class="compte-form-container">
+  <!-- Header -->
+  <div class="header">
+    <button class="btn-back" (click)="goBack()">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      Retour
+    </button>
+    <h1>{{ isEditMode ? 'Modifier le compte' : 'Nouveau compte' }}</h1>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading && isEditMode" class="loading">Chargement...</div>
+
+  <!-- Error State -->
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <!-- Form -->
+  <form [formGroup]="compteForm" (ngSubmit)="onSubmit()" *ngIf="!loading || !isEditMode" class="form">
+
+    <div class="form-section">
+      <h2>Informations principales</h2>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="destinataire_facture">Destinataire facture <span class="required">*</span></label>
+          <input
+            type="text"
+            id="destinataire_facture"
+            formControlName="destinataire_facture"
+            [class.invalid]="isFieldInvalid('destinataire_facture')"
+            placeholder="M. Jean Dupont"
+          />
+          <span *ngIf="isFieldInvalid('destinataire_facture')" class="error-message">
+            {{ getFieldError('destinataire_facture') }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="siret">SIRET <span class="required">*</span></label>
+          <div class="siret-input-wrapper">
+            <input
+              type="text"
+              id="siret"
+              formControlName="siret"
+              [class.invalid]="isFieldInvalid('siret')"
+              [class.valid]="siretValid"
+              placeholder="12345678901234"
+              maxlength="14"
+            />
+            <span *ngIf="validatingSiret" class="siret-status validating">
+              <svg class="spinner" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+              </svg>
+              Validation...
+            </span>
+            <span *ngIf="siretValid && !validatingSiret" class="siret-status valid">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              Valide
+            </span>
+          </div>
+          <span *ngIf="isFieldInvalid('siret')" class="error-message">
+            {{ getFieldError('siret') }}
+          </span>
+          <span *ngIf="siretError" class="error-message">{{ siretError }}</span>
+          <span class="hint">14 chiffres - Les données seront auto-remplies</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="raison_sociale">Raison sociale <span class="required">*</span></label>
+        <input
+          type="text"
+          id="raison_sociale"
+          formControlName="raison_sociale"
+          [class.invalid]="isFieldInvalid('raison_sociale')"
+          placeholder="Société ACME SARL"
+        />
+        <span *ngIf="isFieldInvalid('raison_sociale')" class="error-message">
+          {{ getFieldError('raison_sociale') }}
+        </span>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Adresse</h2>
+
+      <div class="form-group">
+        <label for="adresse_ligne1">Adresse ligne 1 <span class="required">*</span></label>
+        <input
+          type="text"
+          id="adresse_ligne1"
+          formControlName="adresse_ligne1"
+          [class.invalid]="isFieldInvalid('adresse_ligne1')"
+          placeholder="15 rue de la Paix"
+        />
+        <span *ngIf="isFieldInvalid('adresse_ligne1')" class="error-message">
+          {{ getFieldError('adresse_ligne1') }}
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label for="adresse_ligne2">Adresse ligne 2</label>
+        <input
+          type="text"
+          id="adresse_ligne2"
+          formControlName="adresse_ligne2"
+          placeholder="Bâtiment A, Étage 3"
+        />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="code_postal">Code postal <span class="required">*</span></label>
+          <input
+            type="text"
+            id="code_postal"
+            formControlName="code_postal"
+            [class.invalid]="isFieldInvalid('code_postal')"
+            placeholder="75001"
+          />
+          <span *ngIf="isFieldInvalid('code_postal')" class="error-message">
+            {{ getFieldError('code_postal') }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="ville">Ville <span class="required">*</span></label>
+          <input
+            type="text"
+            id="ville"
+            formControlName="ville"
+            [class.invalid]="isFieldInvalid('ville')"
+            placeholder="Paris"
+          />
+          <span *ngIf="isFieldInvalid('ville')" class="error-message">
+            {{ getFieldError('ville') }}
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="pays">Pays <span class="required">*</span></label>
+          <input
+            type="text"
+            id="pays"
+            formControlName="pays"
+            [class.invalid]="isFieldInvalid('pays')"
+            placeholder="France"
+          />
+          <span *ngIf="isFieldInvalid('pays')" class="error-message">
+            {{ getFieldError('pays') }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Informations complémentaires</h2>
+
+      <div class="form-group">
+        <label for="telephone">Téléphone</label>
+        <input
+          type="tel"
+          id="telephone"
+          formControlName="telephone"
+          placeholder="0123456789"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="commentaire">Commentaire</label>
+        <textarea
+          id="commentaire"
+          formControlName="commentaire"
+          rows="4"
+          placeholder="Notes ou remarques sur ce compte..."
+        ></textarea>
+      </div>
+
+      <div class="form-group checkbox-group">
+        <label>
+          <input
+            type="checkbox"
+            formControlName="actif"
+          />
+          <span>Compte actif</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="loading || compteForm.invalid">
+        {{ loading ? 'Enregistrement...' : (isEditMode ? 'Modifier' : 'Créer') }}
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="goBack()" [disabled]="loading">
+        Annuler
+      </button>
+    </div>
+
+  </form>
+
+  <!-- Modal -->
+  <app-modal
+    [isOpen]="modalState.isOpen"
+    [type]="modalState.options?.type || 'info'"
+    [title]="modalState.options?.title || ''"
+    [message]="modalState.options?.message || ''"
+    [showClose]="modalState.options?.showClose !== false"
+    [showConfirm]="modalState.options?.showConfirm !== false"
+    [showCancel]="modalState.options?.showCancel !== false"
+    [confirmText]="modalState.options?.confirmText || 'OK'"
+    [cancelText]="modalState.options?.cancelText || 'Annuler'"
+    (closed)="modalService.hide()"
+    (confirmed)="modalService.hide()"
+  ></app-modal>
+</div>

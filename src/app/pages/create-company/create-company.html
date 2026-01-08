@@ -1,0 +1,167 @@
+<div class="page-container">
+  <div class="page-header">
+    <button class="back-btn" (click)="goBack()">
+      ← Retour au profil
+    </button>
+    <h1>Créer une nouvelle entreprise</h1>
+    <p class="subtitle">Ajoutez une nouvelle entreprise à votre compte</p>
+  </div>
+
+  <div class="form-container">
+    <form (ngSubmit)="onSubmit()" #form="ngForm">
+      <div class="form-section">
+        <h2>Informations de l'entreprise</h2>
+        
+        <div class="form-group">
+          <label for="nom">Nom de l'entreprise *</label>
+          <input
+            type="text"
+            id="nom"
+            [(ngModel)]="companyFormData.nom"
+            name="nom"
+            required
+            placeholder="Nom de l'entreprise"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            [(ngModel)]="companyFormData.email"
+            name="email"
+            placeholder="contact@entreprise.fr"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="siret">SIRET</label>
+            <input
+              type="text"
+              id="siret"
+              [(ngModel)]="companyFormData.siret"
+              name="siret"
+              placeholder="14 chiffres"
+              maxlength="14"
+              class="form-input"
+            />
+          </div>
+          <div class="form-group">
+            <label for="raison_sociale">Raison sociale</label>
+            <input
+              type="text"
+              id="raison_sociale"
+              [(ngModel)]="companyFormData.raison_sociale"
+              name="raison_sociale"
+              placeholder="Raison sociale"
+              class="form-input"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Adresse</h2>
+        
+        <div class="form-group">
+          <label for="adresse_ligne1">Adresse ligne 1</label>
+          <input
+            type="text"
+            id="adresse_ligne1"
+            [(ngModel)]="companyFormData.adresse_ligne1"
+            name="adresse_ligne1"
+            placeholder="Numéro et nom de rue"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="adresse_ligne2">Adresse ligne 2</label>
+          <input
+            type="text"
+            id="adresse_ligne2"
+            [(ngModel)]="companyFormData.adresse_ligne2"
+            name="adresse_ligne2"
+            placeholder="Complément d'adresse"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="code_postal">Code postal</label>
+            <input
+              type="text"
+              id="code_postal"
+              [(ngModel)]="companyFormData.code_postal"
+              name="code_postal"
+              placeholder="75001"
+              maxlength="5"
+              class="form-input"
+            />
+          </div>
+          <div class="form-group">
+            <label for="ville">Ville</label>
+            <input
+              type="text"
+              id="ville"
+              [(ngModel)]="companyFormData.ville"
+              name="ville"
+              placeholder="Paris"
+              class="form-input"
+            />
+          </div>
+          <div class="form-group">
+            <label for="pays">Pays</label>
+            <input
+              type="text"
+              id="pays"
+              [(ngModel)]="companyFormData.pays"
+              name="pays"
+              placeholder="France"
+              class="form-input"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-group">
+          <label for="commentaire">Commentaire</label>
+          <textarea
+            id="commentaire"
+            [(ngModel)]="companyFormData.commentaire"
+            name="commentaire"
+            placeholder="Notes complémentaires"
+            class="form-input"
+            rows="3"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="submit"
+          class="btn-save"
+          [disabled]="isSubmitting || !form.valid"
+        >
+          <span *ngIf="!isSubmitting">Créer l'entreprise</span>
+          <span *ngIf="isSubmitting">Création en cours...</span>
+        </button>
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="goBack()"
+          [disabled]="isSubmitting"
+        >
+          Annuler
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
