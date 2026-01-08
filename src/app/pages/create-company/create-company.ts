@@ -56,7 +56,42 @@ export class CreateCompanyComponent implements OnInit {
 
     this.isSubmitting = true;
     this.http.post('/clients/additional', this.companyFormData).subscribe({
-      next: (response: any) => {
+      next: async (response: any) => {
+        // 1️⃣ Mettre à jour le cache des entreprises côté frontend immédiatement
+        try {
+          const cached = localStorage.getItem('userCompanies');
+          const companies = cached ? JSON.parse(cached) : [];
+          const newCompany = {
+            id: response?.id,
+            nom: this.companyFormData.nom,
+            email: this.companyFormData.email || response?.email || '',
+            siret: this.companyFormData.siret || '',
+            raison_sociale: this.companyFormData.raison_sociale || '',
+            role: 'Admin',
+          };
+
+          if (Array.isArray(companies)) {
+            const withoutExisting = companies.filter((c: any) => (c.id || c.clientId) !== newCompany.id);
+            withoutExisting.push(newCompany);
+            localStorage.setItem('userCompanies', JSON.stringify(withoutExisting));
+          } else {
+            localStorage.setItem('userCompanies', JSON.stringify([newCompany]));
+          }
+
+          if (response?.id) {
+            this.authService.setCurrentClientId(response.id);
+          }
+        } catch (e) {
+          console.error('Erreur lors de la mise à jour du cache des entreprises après création:', e);
+        }
+
+        // 2️⃣ Rafraîchir le JWT pour que la liste des clients dans le token soit à jour
+        try {
+          await this.authService.refreshTokens();
+        } catch (e) {
+          console.error('Erreur lors du rafraîchissement du token après création d\'entreprise:', e);
+        }
+
         alert('Entreprise créée avec succès !');
         this.router.navigate(['/profile']);
       },

@@ -51,6 +51,36 @@ export class AuthService {
   }
 
   /**
+   * Rafraîchir les tokens (access + refresh) à partir du refresh_token
+   * et mettre à jour le JWT côté frontend.
+   */
+  async refreshTokens(): Promise<LoginResponse | null> {
+    const refreshToken = this.getRefreshToken();
+    const userInfo = this.getUserInfo();
+
+    if (!refreshToken || !userInfo?.sub) {
+      return null;
+    }
+
+    try {
+      const body = {
+        userId: userInfo.sub,
+        refreshToken: refreshToken,
+      };
+
+      const response = await firstValueFrom(
+        this.http.post<LoginResponse>(`${this.apiUrl}/refresh`, body)
+      );
+
+      this.saveTokens(response);
+      return response;
+    } catch (error) {
+      console.error('Erreur lors du rafraîchissement des tokens:', error);
+      return null;
+    }
+  }
+
+  /**
    * Charger et filtrer les entreprises de l'utilisateur après connexion
    * Ne garde que les entreprises auxquelles l'utilisateur est affilié
    */
@@ -172,14 +202,28 @@ export class AuthService {
     if (stored) {
       const clientId = parseInt(stored, 10);
       if (!isNaN(clientId)) {
-        // Vérifier que l'utilisateur a toujours accès à ce client
+        // 1️⃣ Vérifier dans les entreprises mises en cache par l'API /clients/my-companies ou /auth/profile
+        const cached = localStorage.getItem('userCompanies');
+        if (cached) {
+          try {
+            const companies = JSON.parse(cached) as any[];
+            if (Array.isArray(companies) && companies.some(c => (c.id || c.clientId) === clientId)) {
+              return clientId;
+            }
+          } catch (e) {
+            console.error('Erreur lors du parsing de userCompanies dans getCurrentClientId:', e);
+          }
+        }
+
+        // 2️⃣ Fallback : vérifier dans les clients du JWT
         const clients = this.getAllClients();
         if (clients.some((c: any) => (c.clientId || c.id) === clientId)) {
           return clientId;
         }
       }
     }
-    // Fallback: utiliser le premier client
+
+    // 3️⃣ Fallback final : utiliser le premier client connu
     return this.getFirstClientId();
   }
 
@@ -188,9 +232,30 @@ export class AuthService {
    */
   setCurrentClientId(clientId: number | null): void {
     if (clientId) {
-      // Vérifier que l'utilisateur a accès à ce client
-      const clients = this.getAllClients();
-      if (clients.some((c: any) => (c.clientId || c.id) === clientId)) {
+      // 1️⃣ Vérifier d'abord dans les entreprises mises en cache (source de vérité côté frontend)
+      const cached = localStorage.getItem('userCompanies');
+      let hasAccess = false;
+
+      if (cached) {
+        try {
+          const companies = JSON.parse(cached) as any[];
+          if (Array.isArray(companies) && companies.some(c => (c.id || c.clientId) === clientId)) {
+            hasAccess = true;
+          }
+        } catch (e) {
+          console.error('Erreur lors du parsing de userCompanies dans setCurrentClientId:', e);
+        }
+      }
+
+      // 2️⃣ Si pas trouvé dans le cache, vérifier dans les clients du JWT
+      if (!hasAccess) {
+        const clients = this.getAllClients();
+        if (clients.some((c: any) => (c.clientId || c.id) === clientId)) {
+          hasAccess = true;
+        }
+      }
+
+      if (hasAccess) {
         localStorage.setItem('currentClientId', clientId.toString());
       } else {
         console.warn('Tentative de sélectionner un client auquel l\'utilisateur n\'a pas accès');

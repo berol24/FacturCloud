@@ -309,10 +309,10 @@
 
           <!-- Formulaire de modification d'entreprise (admin uniquement) -->
           <div *ngIf="client.role === 'Admin' && showCompanyForm[client.id]" class="company-form">
-            <div *ngIf="isLoadingCompanyData[client.id]" class="loading-company-data">
+            <div *ngIf="!companyForms[client.id]" class="loading-company-data">
               Chargement des données de l'entreprise...
             </div>
-            <div *ngIf="!isLoadingCompanyData[client.id] && companyForms[client.id]" class="company-form-content">
+            <div *ngIf="companyForms[client.id]" class="company-form-content">
             <div class="form-row">
               <div class="form-group">
                 <label>Nom de l'entreprise *</label>

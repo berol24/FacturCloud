@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -83,7 +83,8 @@ export class ProfileComponent implements OnInit {
   constructor(
     private http: HttpClient,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -211,9 +212,11 @@ export class ProfileComponent implements OnInit {
       const url = `/clients/${clientId}?t=${Date.now()}`;
       this.companyDataSubscriptions[clientId] = this.http.get<any>(url).subscribe({
       next: (company) => {
+        // Toujours arrêter le chargement dès qu'on a une réponse
+        this.isLoadingCompanyData[clientId] = false;
+
         // si le formulaire a été fermé entre temps, ignorer la réponse
         if (!this.showCompanyForm[clientId]) {
-          this.isLoadingCompanyData[clientId] = false;
           return;
         }
         console.log('✅ Données de l\'entreprise chargées:', company);
@@ -246,7 +249,8 @@ export class ProfileComponent implements OnInit {
             commentaire: '',
           };
         }
-        this.isLoadingCompanyData[clientId] = false;
+        // Forcer la détection de changement Angular
+        this.cdr.detectChanges();
         // nettoyer la subscription
         if (this.companyDataSubscriptions[clientId]) {
           try { this.companyDataSubscriptions[clientId]!.unsubscribe(); } catch (e) { }
@@ -254,15 +258,16 @@ export class ProfileComponent implements OnInit {
         }
       },
       error: (error) => {
+        // Arrêter le chargement en cas d'erreur
+        this.isLoadingCompanyData[clientId] = false;
+
         // si le formulaire a été fermé entre temps, ignorer
         if (!this.showCompanyForm[clientId]) {
-          this.isLoadingCompanyData[clientId] = false;
           return;
         }
         console.error('❌ Erreur lors du chargement des données de l\'entreprise:', error);
         const errorMessage = error?.error?.message || 'Erreur lors du chargement des données de l\'entreprise';
         alert(`${errorMessage}. Veuillez réessayer.`);
-        this.isLoadingCompanyData[clientId] = false;
         // Initialiser avec des valeurs vides en cas d'erreur
         this.companyForms[clientId] = {
           nom: '',
@@ -276,6 +281,8 @@ export class ProfileComponent implements OnInit {
           pays: 'France',
           commentaire: '',
         };
+        // Forcer la détection de changement Angular
+        this.cdr.detectChanges();
         if (this.companyDataSubscriptions[clientId]) {
           try { this.companyDataSubscriptions[clientId]!.unsubscribe(); } catch (e) { }
           this.companyDataSubscriptions[clientId] = null;

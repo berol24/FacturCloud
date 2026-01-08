@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -181,6 +182,8 @@ export class UserManagementComponent implements OnInit {
           this.editUserCompanies = companies;
           this.editSelectedCompanyIds = companies.map((c: any) => c.id || c.clientId);
           console.log('✅ Entreprises chargées via getUserCompanies:', this.editSelectedCompanyIds);
+          // Forcer la détection de changement pour cocher les checkboxes
+          this.cdr.detectChanges();
         } else {
           // Si pas de résultat, essayer de récupérer depuis le profil utilisateur
           this.loadUserCompaniesFromProfile(userId);
@@ -204,6 +207,8 @@ export class UserManagementComponent implements OnInit {
       this.editUserCompanies = (user as any).companies;
       this.editSelectedCompanyIds = (user as any).companies.map((c: any) => c.id || c.clientId);
       console.log('✅ Entreprises chargées depuis la liste des utilisateurs:', this.editSelectedCompanyIds);
+      // Forcer la détection de changement pour cocher les checkboxes
+      this.cdr.detectChanges();
       return;
     }
 
@@ -224,6 +229,8 @@ export class UserManagementComponent implements OnInit {
           this.editUserCompanies = companies;
           this.editSelectedCompanyIds = companies.map((c: any) => c.id || c.clientId);
           console.log('✅ Entreprises chargées depuis l\'API:', this.editSelectedCompanyIds);
+          // Forcer la détection de changement pour cocher les checkboxes
+          this.cdr.detectChanges();
         } else {
           console.log('⚠️ Aucune entreprise trouvée pour cet utilisateur');
         }
@@ -242,6 +249,8 @@ export class UserManagementComponent implements OnInit {
             }));
             this.editSelectedCompanyIds = this.editUserCompanies.map((c: any) => c.id);
             console.log('✅ Entreprises chargées depuis le profil connecté:', this.editSelectedCompanyIds);
+            // Forcer la détection de changement pour cocher les checkboxes
+            this.cdr.detectChanges();
           }
         }
       }
@@ -340,53 +349,57 @@ export class UserManagementComponent implements OnInit {
     // Trouver les entreprises à retirer
     const companiesToRemove = currentCompanyIds.filter((id: number) => !this.editSelectedCompanyIds.includes(id));
 
-    // Effectuer les opérations en parallèle avec gestion des erreurs 409 (conflit = déjà existant)
-    const operations: Promise<any>[] = [];
-
-    // Ajouter les nouvelles affiliations
-    companiesToAdd.forEach(companyId => {
-      const addOperation = this.userService.addUserToCompany(companyId, this.editingUser!.id, 'Utilisateur')
-        .toPromise()
-        .catch((error: any) => {
-          // Si erreur 409 (Conflict), l'affiliation existe déjà, on considère ça comme un succès
+    // Effectuer les opérations en parallèle avec gestion des erreurs 409/404
+    const addOperations$ = companiesToAdd.map(companyId =>
+      this.userService.addUserToCompany(companyId, this.editingUser!.id, 'Utilisateur').pipe(
+        catchError((error: any) => {
           if (error.status === 409) {
             console.log(`✅ Affiliation à l'entreprise ${companyId} existe déjà`);
-            return Promise.resolve({ alreadyExists: true });
+            return of({ alreadyExists: true });
           }
-          // Pour les autres erreurs, on les propage
-          return Promise.reject(error);
-        });
-      operations.push(addOperation);
-    });
+          // Propager les autres erreurs
+          throw error;
+        })
+      )
+    );
 
-    // Retirer les affiliations supprimées
-    companiesToRemove.forEach(companyId => {
-      const removeOperation = this.userService.removeUserFromCompany(companyId, this.editingUser!.id)
-        .toPromise()
-        .catch((error: any) => {
-          // Si erreur 404 (Not Found), l'affiliation n'existe pas, on considère ça comme un succès
+    const removeOperations$ = companiesToRemove.map(companyId =>
+      this.userService.removeUserFromCompany(companyId, this.editingUser!.id).pipe(
+        catchError((error: any) => {
           if (error.status === 404) {
             console.log(`✅ Affiliation à l'entreprise ${companyId} n'existe pas déjà`);
-            return Promise.resolve({ alreadyRemoved: true });
+            return of({ alreadyRemoved: true });
           }
-          // Pour les autres erreurs, on les propage
-          return Promise.reject(error);
-        });
-      operations.push(removeOperation);
-    });
+          // Propager les autres erreurs
+          throw error;
+        })
+      )
+    );
 
-    // Attendre que toutes les opérations soient terminées
-    Promise.all(operations).then(() => {
-      console.log('✅ Affiliations aux entreprises mises à jour');
-      this.isLoading = false;
-      this.cancelEdit();
-      this.loadUsers(); // Recharger la liste
-    }).catch((error) => {
-      console.error('❌ Erreur lors de la mise à jour des affiliations:', error);
-      alert('Utilisateur modifié mais erreur lors de la mise à jour des entreprises');
+    const allOperations$ = [...addOperations$, ...removeOperations$];
+
+    if (allOperations$.length === 0) {
+      // Rien à faire
       this.isLoading = false;
       this.cancelEdit();
       this.loadUsers();
+      return;
+    }
+
+    forkJoin(allOperations$).subscribe({
+      next: () => {
+        console.log('✅ Affiliations aux entreprises mises à jour');
+        this.isLoading = false;
+        this.cancelEdit();
+        this.loadUsers();
+      },
+      error: (error) => {
+        console.error('❌ Erreur lors de la mise à jour des affiliations:', error);
+        alert('Utilisateur modifié mais erreur lors de la mise à jour des entreprises');
+        this.isLoading = false;
+        this.cancelEdit();
+        this.loadUsers();
+      }
     });
   }
 
