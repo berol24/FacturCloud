@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface LoginDto {
   email: string;
@@ -16,20 +17,26 @@ export interface LoginResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = '/auth'; // Utiliser le proxy
+  // Construire l'URL de base pour l'API auth
+  private getApiUrl(): string {
+    if (environment.apiUrl) {
+      return `${environment.apiUrl}/auth`; // URL complète si définie
+    }
+    return '/auth'; // Chemin relatif pour le proxy en développement
+  }
 
   constructor(private http: HttpClient) {}
 
   // Méthode Observable (pour compatibilité)
   loginObservable(credentials: LoginDto): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials);
+    return this.http.post<LoginResponse>(`${this.getApiUrl()}/login`, credentials);
   }
 
   // Méthode async/await (pour login.component.ts)
   async login(credentials: LoginDto): Promise<LoginResponse> {
     try {
       const response = await firstValueFrom(
-        this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials)
+        this.http.post<LoginResponse>(`${this.getApiUrl()}/login`, credentials)
       );
       this.saveTokens(response);
       return response;
@@ -69,7 +76,7 @@ export class AuthService {
       };
 
       const response = await firstValueFrom(
-        this.http.post<LoginResponse>(`${this.apiUrl}/refresh`, body)
+        this.http.post<LoginResponse>(`${this.getApiUrl()}/refresh`, body)
       );
 
       this.saveTokens(response);

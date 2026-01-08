@@ -1,0 +1,49 @@
+# Configuration Nginx INITIALE pour app.groupe10.glassworks-playground.fr
+# À utiliser AVANT de générer les certificats SSL avec certbot
+# Après certbot, cette configuration sera automatiquement mise à jour avec SSL
+
+server {
+    listen 80;
+    server_name app.groupe10.glassworks-playground.fr;
+
+    root /var/www/myinvoice;
+    index index.html;
+
+    # Logs
+    access_log /var/log/nginx/app.groupe10.access.log;
+    error_log /var/log/nginx/app.groupe10.error.log;
+
+    # Configuration pour Angular (SPA)
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+    }
+
+    # Cache pour les assets statiques (JS, CSS, images, fonts)
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Configuration API : Appels directs depuis le navigateur
+    # Les appels API sont faits directement depuis l'application Angular
+    # vers https://groupe10.glassworks-playground.fr
+    # L'application Angular utilise l'URL complète de l'API (configurée dans environment.prod.ts)
+    # 
+    # Flux :
+    # 1. Nginx sert les fichiers statiques (HTML, JS, CSS) à app.groupe10.glassworks-playground.fr
+    # 2. L'application Angular se charge dans le navigateur
+    # 3. Les appels API passent directement du navigateur à https://groupe10.glassworks-playground.fr
+    #    (nginx ne voit pas ces appels)
+    #
+    # Important : Assurez-vous que votre API autorise les requêtes CORS depuis
+    # app.groupe10.glassworks-playground.fr
+
+    # Sécurité : bloquer l'accès aux fichiers cachés
+    location ~ /\. {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+}
+

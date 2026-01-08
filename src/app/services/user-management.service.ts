@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError, timeout, catchError, TimeoutError, tap } from 'rxjs';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 export interface CreateSubUserDto {
   prenom: string;
@@ -25,7 +26,13 @@ export interface SubUser {
   providedIn: 'root',
 })
 export class UserManagementService {
-  private apiUrl = '/clients'; // Utiliser le proxy
+  // Construire l'URL de base pour l'API clients
+  private getApiUrl(): string {
+    if (environment.apiUrl) {
+      return `${environment.apiUrl}/clients`; // URL complète si définie
+    }
+    return '/clients'; // Chemin relatif pour le proxy en développement
+  }
 
   constructor(
     private http: HttpClient,
@@ -57,7 +64,7 @@ export class UserManagementService {
   createUser(userData: CreateSubUserDto): Observable<any> {
     console.log('🔄 [SERVICE] Appel POST /clients/users');
     return this.http.post(
-      `${this.apiUrl}/users`,
+      `${this.getApiUrl()}/users`,
       userData,
       { headers: this.getHeaders() }
     ).pipe(
@@ -78,7 +85,7 @@ export class UserManagementService {
   getUsers(): Observable<SubUser[]> {
     console.log('🔄 [SERVICE] Appel GET /clients/users');
     return this.http.get<SubUser[]>(
-      `${this.apiUrl}/users`,
+      `${this.getApiUrl()}/users`,
       { headers: this.getHeaders() }
     ).pipe(
       tap((response) => {
@@ -113,7 +120,7 @@ export class UserManagementService {
    */
   addUserToCompany(clientId: number, userId: number, role: 'Admin' | 'Utilisateur' = 'Utilisateur'): Observable<any> {
     return this.http.post(
-      `${this.apiUrl}/${clientId}/users/${userId}`,
+      `${this.getApiUrl()}/${clientId}/users/${userId}`,
       { role },
       { headers: this.getHeaders() }
     );
@@ -124,7 +131,7 @@ export class UserManagementService {
    */
   removeUserFromCompany(clientId: number, userId: number): Observable<any> {
     return this.http.delete(
-      `${this.apiUrl}/${clientId}/users/${userId}`,
+      `${this.getApiUrl()}/${clientId}/users/${userId}`,
       { headers: this.getHeaders() }
     );
   }
@@ -134,7 +141,7 @@ export class UserManagementService {
    */
   getMyCompanies(): Observable<any[]> {
     return this.http.get<any[]>(
-      `${this.apiUrl}/my-companies`,
+      `${this.getApiUrl()}/my-companies`,
       { headers: this.getHeaders() }
     );
   }
@@ -155,7 +162,7 @@ export class UserManagementService {
    */
   getUserCompanies(userId: number): Observable<any[]> {
     return this.http.get<any[]>(
-      `${this.apiUrl}/users/${userId}/companies`,
+      `${this.getApiUrl()}/users/${userId}/companies`,
       { headers: this.getHeaders() }
     );
   }
