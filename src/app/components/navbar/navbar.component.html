@@ -31,7 +31,6 @@
           class="btn-company-selector" 
           (click)="toggleCompanyDropdown()"
           [class.active]="isCompanyDropdownOpen">
-          <span class="company-icon">🏢</span>
           <span class="company-name">{{ getCurrentCompanyName() }}</span>
           <span class="dropdown-arrow">▼</span>
         </button>
@@ -48,7 +47,6 @@
         </div>
       </div>
       <a routerLink="/profile" class="btn-profile" *ngIf="isLoggedIn()" title="Mon profil">
-        <span class="profile-icon">👤</span>
         <span class="profile-text">Profil</span>
       </a>
       <button routerLink="/create-invoice" class="btn-new-invoice">
