@@ -20,6 +20,8 @@ cache:
 build:
   stage: build
   image: node:20-alpine
+  tags:
+    - general
   before_script:
     - npm ci
   script:
@@ -40,6 +42,8 @@ build:
 deploy:
   stage: deploy
   image: alpine:latest
+  tags:
+    - general
   before_script:
     - apk add --no-cache openssh-client rsync
     - eval $(ssh-agent -s)
@@ -73,6 +77,8 @@ deploy:
 deploy_staging:
   stage: deploy
   image: alpine:latest
+  tags:
+    - general
   before_script:
     - apk add --no-cache openssh-client rsync
     - eval $(ssh-agent -s)
