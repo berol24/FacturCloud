@@ -8,7 +8,7 @@ stages:
 variables:
   VPS_HOST: "groupe-10.glassworks-playground.fr"
   VPS_USER: "root"
-  DEPLOY_PATH: "/var/www/myinvoice/myinvoice"
+  DEPLOY_PATH: "/var/www/myinvoice"
   BUILD_DIR: "dist/myinvoice/browser"
 
 # Cache pour node_modules (accélère les builds)
