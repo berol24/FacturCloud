@@ -6,7 +6,7 @@ stages:
   - deploy
 
 variables:
-  VPS_HOST: "groupe-10.glassworks-playground.fr"
+  VPS_HOST: "163.172.177.85"
   VPS_USER: "root"
   DEPLOY_PATH: "/var/www/myinvoice"
   BUILD_DIR: "dist/myinvoice/browser"
