@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface ClientCreateDto {
   // Informations User (étape 1)
@@ -26,7 +27,11 @@ export interface ClientCreateDto {
   providedIn: 'root',
 })
 export class ClientService {
-  private apiUrl = '/clients';
+  private get apiUrl(): string {
+    return environment.production 
+      ? `${environment.apiUrl}/clients` 
+      : '/clients'; // Utiliser le proxy en développement
+  }
 
   constructor(private http: HttpClient) {}
 

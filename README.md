@@ -28,13 +28,31 @@ ng generate --help
 
 ## Building
 
-To build the project run:
+### Production Build
+
+To build the project for production, run:
 
 ```bash
-ng build
+npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+This will:
+- Compile your project in production mode
+- Optimize the code (minification, tree-shaking)
+- Use `environment.prod.ts` (production API URL)
+- Store the build artifacts in `dist/myinvoice/browser/`
+
+### Development Build
+
+For a development build:
+
+```bash
+npm run build:dev
+```
+
+**Important**: Before deploying, ensure your production environment variables are configured correctly in `src/environments/environment.prod.ts` (especially the API URL).
+
+The build output is a static website that can be deployed on your VPS and served by nginx.
 
 ## Running unit tests
 
@@ -53,6 +71,29 @@ ng e2e
 ```
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+
+## Deployment
+
+### Quick Deploy
+
+Use the deployment script:
+
+```bash
+chmod +x deploy.sh
+./deploy.sh
+```
+
+### Manual Deploy
+
+Copy files from `dist/myinvoice/browser/` to `/var/www/myinvoice/myinvoice/` on your VPS using `scp` or `rsync`.
+
+### CI/CD
+
+The project includes a `.gitlab-ci.yml` file for automated build and deployment. See `BUILD.md` for detailed instructions.
+
+For more deployment information, see:
+- `BUILD.md` - Complete build and deployment guide
+- `DEPLOY.md` - Detailed deployment instructions
 
 ## Additional Resources
 

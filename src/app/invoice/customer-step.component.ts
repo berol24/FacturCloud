@@ -6,6 +6,7 @@ import { SiretService } from './siret.service';
 import { HttpClient } from '@angular/common/http';
 import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
 import { Subject, of, forkJoin } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'customer-step',
@@ -589,7 +590,7 @@ export class CustomerStepComponent implements OnInit {
         console.log('[AUTOCOMPLETE COMPTE] Recherche pour:', query);
         // Rechercher UNIQUEMENT dans les comptes pour le destinataire
         // ✅ CORRECTION: Utiliser l'URL complète du backend
-        const apiBase = (window as any).__env?.API_BASE || 'http://localhost:3000';
+        const apiBase = environment.production ? environment.apiUrl : 'http://localhost:3000';
         return this.http.get<any>(`${apiBase}/comptes?search=${encodeURIComponent(query)}`, {
           headers: { 'Cache-Control': 'no-cache' } // Désactiver le cache pour éviter les 304
         }).pipe(
@@ -693,7 +694,7 @@ export class CustomerStepComponent implements OnInit {
         }
         // Rechercher UNIQUEMENT dans les clients pour l'émetteur
         // ✅ CORRECTION: Utiliser l'URL complète du backend
-        const apiBase = (window as any).__env?.API_BASE || 'http://localhost:3000';
+        const apiBase = environment.production ? environment.apiUrl : 'http://localhost:3000';
         return this.http.get<any>(`${apiBase}/clients?search=${encodeURIComponent(query)}`, {
           headers: { 'Cache-Control': 'no-cache' } // Désactiver le cache pour éviter les 304
         }).pipe(

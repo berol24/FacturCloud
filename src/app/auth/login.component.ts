@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { ErrorHandlerUtil } from '../utils/error-handler.util';
 
 @Component({
   selector: 'app-login',
@@ -221,7 +222,7 @@ export class LoginComponent {
           this.router.navigate(['/']);
         }, 1000);
       } catch (error: any) {
-        const errorMsg = error?.message || 'Erreur lors de la connexion';
+        const errorMsg = ErrorHandlerUtil.extractErrorMessage(error);
         this.message.set(errorMsg);
         this.isError.set(true);
       } finally {

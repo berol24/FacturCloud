@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError, timeout, catchError, TimeoutError, tap } from 'rxjs';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 export interface CreateSubUserDto {
   prenom: string;
@@ -25,7 +26,11 @@ export interface SubUser {
   providedIn: 'root',
 })
 export class UserManagementService {
-  private apiUrl = '/clients'; // Utiliser le proxy
+  private get apiUrl(): string {
+    return environment.production 
+      ? `${environment.apiUrl}/clients` 
+      : '/clients'; // Utiliser le proxy en développement
+  }
 
   constructor(
     private http: HttpClient,

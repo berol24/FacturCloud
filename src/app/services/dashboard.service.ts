@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { map, tap, catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 import {
   DashboardStats,
   Invoice,
@@ -39,7 +40,11 @@ interface DashboardResponse {
   providedIn: 'root',
 })
 export class DashboardService {
-  private apiUrl = 'http://localhost:3000/dashboard';
+  private get apiUrl(): string {
+    return environment.production 
+      ? `${environment.apiUrl}/dashboard` 
+      : 'http://localhost:3000/dashboard';
+  }
   private authService = inject(AuthService);
 
   constructor(private http: HttpClient) {

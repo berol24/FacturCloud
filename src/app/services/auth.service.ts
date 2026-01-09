@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { ErrorHandlerUtil } from '../utils/error-handler.util';
 
 export interface LoginDto {
   email: string;
@@ -16,7 +18,11 @@ export interface LoginResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = '/auth'; // Utiliser le proxy
+  private get apiUrl(): string {
+    return environment.production 
+      ? `${environment.apiUrl}/auth` 
+      : '/auth'; // Utiliser le proxy en développement
+  }
 
   constructor(private http: HttpClient) {}
 
@@ -35,7 +41,7 @@ export class AuthService {
       return response;
     } catch (error: any) {
       console.error('Login error:', error);
-      const errorMessage = error?.error?.message || error?.message || 'Erreur lors de la connexion';
+      const errorMessage = ErrorHandlerUtil.extractErrorMessage(error);
       throw new Error(errorMessage);
     }
   }

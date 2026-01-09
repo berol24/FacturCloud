@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 export interface Article {
   id: number;
@@ -44,7 +45,11 @@ export interface CreateArticleDto {
   providedIn: 'root',
 })
 export class ArticleService {
-  private apiUrl = '/articles';
+  private get apiUrl(): string {
+    return environment.production 
+      ? `${environment.apiUrl}/articles` 
+      : '/articles'; // Utiliser le proxy en développement
+  }
   private authService = inject(AuthService);
 
   constructor(private http: HttpClient) {}

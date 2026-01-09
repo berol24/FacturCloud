@@ -3,6 +3,7 @@ import type { Invoice, Customer, Product } from './models';
 import { AuthService } from '../services/auth.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 const defaultInvoice: Invoice = {
   customer: { 
@@ -111,8 +112,9 @@ export class InvoiceService {
   }
 
   private getApiBase(): string {
-    const API_BASE = (window as any).__env?.API_BASE;
-    return API_BASE || 'http://localhost:3000';
+    return environment.production 
+      ? environment.apiUrl 
+      : 'http://localhost:3000';
   }
 
   private getHeaders(): HttpHeaders {

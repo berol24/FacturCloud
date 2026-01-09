@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
+import { environment } from '../../environments/environment';
 
 export interface SiretData {
   siret: string;
@@ -15,6 +16,12 @@ export interface SiretData {
 
 @Injectable({ providedIn: 'root' })
 export class SiretService {
+  private get apiBase(): string {
+    return environment.production 
+      ? environment.apiUrl 
+      : ''; // Utiliser le proxy en développement
+  }
+
   constructor(private http: HttpClient) {}
 
   /**
@@ -31,7 +38,7 @@ export class SiretService {
     const cleanedSiret = this.cleanSiret(siret);
     
     // ✅ CORRECTION: Utiliser 'search' pour la recherche dans les comptes
-    const comptesUrl = `/comptes?search=${cleanedSiret}&limit=100`;
+    const comptesUrl = `${this.apiBase}/comptes?search=${cleanedSiret}&limit=100`;
     
     return this.http.get<any>(comptesUrl).pipe(
       switchMap((comptesResponse: any) => {
@@ -65,7 +72,7 @@ export class SiretService {
         
         // Si non trouvé dans les comptes, chercher dans les clients (émetteurs)
         // ✅ CORRECTION: Utiliser 'search' pour la recherche dans les clients
-        return this.http.get<any>(`/clients?search=${cleanedSiret}&limit=100`).pipe(
+        return this.http.get<any>(`${this.apiBase}/clients?search=${cleanedSiret}&limit=100`).pipe(
           switchMap((clientsResponse: any) => {
             // ✅ CORRECTION: Gérer la réponse paginée
             let clientsArray: any[] = [];
@@ -126,7 +133,7 @@ export class SiretService {
 
     const cleanedSiret = this.cleanSiret(siret);
     // ✅ CORRECTION: Utiliser 'search' au lieu de 'siret' car le backend filtre par search
-    const comptesUrl = `/comptes?search=${cleanedSiret}&limit=100`;
+    const comptesUrl = `${this.apiBase}/comptes?search=${cleanedSiret}&limit=100`;
     
     console.log('[SIRET COMPTE] Recherche SIRET dans les comptes:', cleanedSiret);
     

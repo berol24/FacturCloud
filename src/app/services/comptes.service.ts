@@ -5,6 +5,7 @@ import { map, timeout, catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 import { Compte, CompteFilters, ComptesResponse } from '../models/compte.models';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 interface ClientFromAPI {
   id: number;
@@ -45,8 +46,11 @@ interface ComptesResponseFromAPI {
   providedIn: 'root',
 })
 export class ComptesService {
-  // Utiliser le proxy au lieu de l'URL complète pour éviter les problèmes CORS
-  private apiUrl = '/comptes';
+  private get apiUrl(): string {
+    return environment.production 
+      ? `${environment.apiUrl}/comptes` 
+      : '/comptes'; // Utiliser le proxy en développement
+  }
   private authService = inject(AuthService);
 
   constructor(private http: HttpClient) {}

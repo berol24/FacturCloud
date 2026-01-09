@@ -1,0 +1,100 @@
+# GitLab CI/CD pour MyInvoice Frontend
+# Ce pipeline build et déploie l'application Angular sur le VPS
+
+stages:
+  - build
+  - deploy
+
+variables:
+  VPS_HOST: "groupe-10.glassworks-playground.fr"
+  VPS_USER: "root"
+  DEPLOY_PATH: "/var/www/myinvoice/myinvoice"
+  BUILD_DIR: "dist/myinvoice/browser"
+
+# Cache pour node_modules (accélère les builds)
+cache:
+  paths:
+    - node_modules/
+
+# Stage: Build
+build:
+  stage: build
+  image: node:20-alpine
+  before_script:
+    - npm ci
+  script:
+    - echo "🔨 Building Angular application..."
+    - npm run build
+    - echo "✅ Build completed!"
+    - ls -la $BUILD_DIR
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 hour
+  only:
+    - main
+    - master
+    - develop
+
+# Stage: Deploy
+deploy:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $VPS_HOST >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - echo "🚀 Deploying to VPS..."
+    - |
+      rsync -avz --delete \
+        --exclude='.git' \
+        --exclude='node_modules' \
+        $BUILD_DIR/ \
+        $VPS_USER@$VPS_HOST:$DEPLOY_PATH/
+    - echo "🔄 Reloading Nginx..."
+    - ssh $VPS_USER@$VPS_HOST "sudo systemctl reload nginx"
+    - echo "✅ Deployment completed!"
+  environment:
+    name: production
+    url: https://app.groupe10.glassworks-playground.fr
+  only:
+    - main
+    - master
+  when: manual
+  dependencies:
+    - build
+
+# Stage: Deploy (staging/develop)
+deploy_staging:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $VPS_HOST >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - echo "🚀 Deploying to staging..."
+    - |
+      rsync -avz --delete \
+        --exclude='.git' \
+        --exclude='node_modules' \
+        $BUILD_DIR/ \
+        $VPS_USER@$VPS_HOST:$DEPLOY_PATH-staging/
+    - echo "✅ Staging deployment completed!"
+  environment:
+    name: staging
+    url: https://staging-app.groupe10.glassworks-playground.fr
+  only:
+    - develop
+  when: manual
+  dependencies:
+    - build
