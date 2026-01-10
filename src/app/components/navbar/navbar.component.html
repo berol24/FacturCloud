@@ -32,7 +32,11 @@
           (click)="toggleCompanyDropdown()"
           [class.active]="isCompanyDropdownOpen">
           <span class="company-name">{{ getCurrentCompanyName() }}</span>
-          <span class="dropdown-arrow">▼</span>
+          <span class="dropdown-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+              <path d="M7.41 8.58L12 13.17l4.59-4.59L18 10l-6 6-6-6z"></path>
+            </svg>
+          </span>
         </button>
         <div class="company-dropdown" *ngIf="isCompanyDropdownOpen">
           <div 
@@ -42,7 +46,11 @@
             (click)="onCompanyChange(company.id)">
             <span class="company-option-name">{{ company.nom }}</span>
             <span class="company-option-role">{{ company.role }}</span>
-            <span class="company-option-check" *ngIf="company.id === selectedCompanyId">✓</span>
+            <span class="company-option-check" *ngIf="company.id === selectedCompanyId" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path>
+              </svg>
+            </span>
           </div>
         </div>
       </div>
@@ -78,6 +86,9 @@
     </a>
     <a routerLink="/articles" routerLinkActive="active" class="mobile-nav-link" (click)="toggleMenu()">
       Articles
+    </a>
+    <a *ngIf="isLoggedIn()" routerLink="/profile" routerLinkActive="active" class="mobile-nav-link" (click)="toggleMenu()">
+      Profil
     </a>
     <button routerLink="/create-invoice" class="mobile-btn-new" (click)="toggleMenu()">
       Nouvelle Facture

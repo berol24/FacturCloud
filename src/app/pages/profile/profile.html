@@ -3,11 +3,14 @@
   <div class="page-header">
     <div class="header-top">
       <button class="back-btn" (click)="goBack()">
-        ← Retour au dashboard
+        <span class="btn-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+            <path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6z"></path>
+          </svg>
+        </span>
+        Retour au dashboard
       </button>
-      <a routerLink="/create-company" class="btn-create-company-header" *ngIf="isAdmin">
-        + Créer une entreprise
-      </a>
+      <!-- Bouton création en en-tête masqué pour éviter doublon -->
     </div>
     <h1>Mon Profil</h1>
     <p class="subtitle">Gérez vos informations personnelles</p>
@@ -42,7 +45,12 @@
           class="btn-edit-profile"
           (click)="toggleEditProfile()"
         >
-          ✏️ Modifier
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+              <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.004 1.004 0 0 0 0-1.42l-2.34-2.34a1.004 1.004 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"></path>
+            </svg>
+          </span>
+          Modifier
         </button>
       </div>
       
@@ -271,24 +279,17 @@
       <div class="section-header">
         <h2>Entreprises affiliées</h2>
         <a routerLink="/create-company" class="btn-create-company" *ngIf="isAdmin">
-          + Créer une entreprise
+          + Ajouter une entreprise
         </a>
       </div>
       
       <!-- Message si aucune entreprise -->
       <div *ngIf="!profile.clients || profile.clients.length === 0" class="no-companies">
         <p>Aucune entreprise affiliée</p>
-        <a routerLink="/create-company" class="btn-create-company" *ngIf="isAdmin">
-          + Créer ma première entreprise
-        </a>
       </div>
       
       <!-- Bouton visible même avec des entreprises -->
-      <div class="create-company-action" *ngIf="isAdmin && profile.clients && profile.clients.length > 0">
-        <a routerLink="/create-company" class="btn-create-company-inline">
-          + Ajouter une entreprise
-        </a>
-      </div>
+      
       <div class="companies-list" *ngIf="profile.clients && profile.clients.length > 0">
         <div *ngFor="let client of profile.clients" class="company-item">
           <div class="company-header">
