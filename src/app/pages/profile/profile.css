@@ -24,6 +24,9 @@
   cursor: pointer;
   padding: 0.5rem 0;
   transition: color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .back-btn:hover {
@@ -205,6 +208,14 @@ select.form-input {
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 
 .btn-edit-profile:hover {

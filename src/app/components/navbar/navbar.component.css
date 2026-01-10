@@ -113,12 +113,18 @@
 }
 
 .dropdown-arrow {
-  font-size: 0.7rem;
+  display: inline-block;
   transition: transform 0.2s ease;
 }
 
 .btn-company-selector.active .dropdown-arrow {
   transform: rotate(180deg);
+}
+
+.dropdown-arrow svg {
+  width: 14px;
+  height: 14px;
+  fill: #888;
 }
 
 .company-dropdown {
@@ -174,8 +180,13 @@
 }
 
 .company-option-check {
-  color: #4ade80;
-  font-weight: bold;
+  display: inline-block;
+}
+
+.company-option-check svg {
+  width: 14px;
+  height: 14px;
+  fill: #4ade80;
 }
 
 .btn-new-invoice {

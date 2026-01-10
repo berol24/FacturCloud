@@ -18,6 +18,14 @@
   padding: 0.5rem 0;
   margin-bottom: 1rem;
   transition: color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
 
 .back-btn:hover {
