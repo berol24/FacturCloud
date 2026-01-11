@@ -10,5 +10,9 @@ import { RouterModule } from '@angular/router';
   styleUrls: ['./landing-page.css']
 })
 export class LandingPageComponent {
-  constructor() {}
+  currentYear: number;
+
+  constructor() {
+    this.currentYear = new Date().getFullYear();
+  }
 }

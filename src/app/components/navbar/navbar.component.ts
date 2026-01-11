@@ -4,6 +4,7 @@ import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { environment } from '../../../environments/environment';
 
 interface Company {
   id: number;
@@ -102,7 +103,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
 
     // Ensuite, charger depuis l'API pour avoir les noms réels et à jour
-    this.http.get<Company[]>('/clients/my-companies').subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/clients/my-companies` : '/clients/my-companies';
+    this.http.get<Company[]>(apiUrl).subscribe({
       next: (companies) => {
         if (companies && companies.length > 0) {
           this.companies = companies;

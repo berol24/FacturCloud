@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { DashboardService } from '../../services/dashboard.service';
+import { InvoiceService } from '../../invoice/invoice.service';
 import {
   DashboardStats,
   Invoice,
@@ -39,6 +40,7 @@ export class DashboardComponent implements OnInit {
 
   constructor(
     private dashboardService: DashboardService,
+    private invoiceService: InvoiceService,
     private cdr: ChangeDetectorRef,
     private router: Router
   ) {}
@@ -137,9 +139,33 @@ export class DashboardComponent implements OnInit {
     this.router.navigate(['/invoices', invoiceId]);
   }
 
-  onDownloadPdf(invoiceId: number): void {
+  async onDownloadPdf(invoiceId: number): Promise<void> {
     console.log('Télécharger PDF facture:', invoiceId);
-    // TODO: Implémenter le téléchargement PDF
-    alert('Fonctionnalité de téléchargement PDF à implémenter');
+    
+    try {
+      // Trouver la facture pour obtenir le numéro
+      const invoice = this.recentInvoices.find(inv => inv.id === invoiceId);
+      const invoiceNumber = invoice?.numeroFacture || invoiceId.toString();
+      
+      // Télécharger le PDF
+      const blob = await this.invoiceService.downloadPdf(invoiceId.toString());
+      
+      // Créer un lien de téléchargement
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `facture-${invoiceNumber}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      
+      // Nettoyer
+      window.URL.revokeObjectURL(url);
+      a.remove();
+      
+      console.log('✅ PDF téléchargé avec succès');
+    } catch (error: any) {
+      console.error('❌ Erreur lors du téléchargement PDF:', error);
+      alert('Erreur lors du téléchargement du PDF. Veuillez réessayer.');
+    }
   }
 }

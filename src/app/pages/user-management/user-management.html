@@ -48,7 +48,10 @@
             (click)="editUser(user)"
             title="Modifier"
           >
-            ✏️
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
           </button>
           <button 
             *ngIf="user.role !== 'Admin'" 
@@ -56,10 +59,16 @@
             (click)="deleteUser(user)"
             title="Supprimer"
           >
-            🗑️
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
           </button>
           <span *ngIf="user.role === 'Admin'" class="admin-lock" title="Les administrateurs ne peuvent pas être supprimés">
-            🔒
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
           </span>
         </div>
       </div>
@@ -67,7 +76,14 @@
 
     <!-- Empty State -->
     <div *ngIf="!isLoadingUsers && users.length === 0" class="empty-state">
-      <div class="empty-icon">👥</div>
+      <div class="empty-icon">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
       <h3>Aucun utilisateur</h3>
       <p>Commencez par ajouter votre premier utilisateur</p>
     </div>
@@ -143,23 +159,58 @@
 
           <ul class="password-rules">
             <li [class.valid]="passwordRules.length">
-              <span class="rule-icon">{{ passwordRules.length ? '✓' : '○' }}</span>
+              <span class="rule-icon">
+                <svg *ngIf="passwordRules.length" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg *ngIf="!passwordRules.length" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+              </span>
               8 caractères minimum
             </li>
             <li [class.valid]="passwordRules.uppercase">
-              <span class="rule-icon">{{ passwordRules.uppercase ? '✓' : '○' }}</span>
+              <span class="rule-icon">
+                <svg *ngIf="passwordRules.uppercase" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg *ngIf="!passwordRules.uppercase" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+              </span>
               1 majuscule
             </li>
             <li [class.valid]="passwordRules.lowercase">
-              <span class="rule-icon">{{ passwordRules.lowercase ? '✓' : '○' }}</span>
+              <span class="rule-icon">
+                <svg *ngIf="passwordRules.lowercase" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg *ngIf="!passwordRules.lowercase" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+              </span>
               1 minuscule
             </li>
             <li [class.valid]="passwordRules.number">
-              <span class="rule-icon">{{ passwordRules.number ? '✓' : '○' }}</span>
+              <span class="rule-icon">
+                <svg *ngIf="passwordRules.number" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg *ngIf="!passwordRules.number" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+              </span>
               1 chiffre
             </li>
             <li [class.valid]="passwordRules.special">
-              <span class="rule-icon">{{ passwordRules.special ? '✓' : '○' }}</span>
+              <span class="rule-icon">
+                <svg *ngIf="passwordRules.special" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <svg *ngIf="!passwordRules.special" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                </svg>
+              </span>
               1 caractère spécial
             </li>
           </ul>
@@ -225,7 +276,12 @@
           >
             <span class="btn-text" *ngIf="!isLoading && !isSuccess">Créer l'utilisateur</span>
             <span class="btn-loader" *ngIf="isLoading"></span>
-            <span class="btn-text" *ngIf="isSuccess">✓ Utilisateur créé</span>
+            <span class="btn-text" *ngIf="isSuccess">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 6px;">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              Utilisateur créé
+            </span>
           </button>
         </div>
       </form>
