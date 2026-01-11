@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-create-company',
@@ -55,7 +56,8 @@ export class CreateCompanyComponent implements OnInit {
     }
 
     this.isSubmitting = true;
-    this.http.post('/clients/additional', this.companyFormData).subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/clients/additional` : '/clients/additional';
+    this.http.post(apiUrl, this.companyFormData).subscribe({
       next: async (response: any) => {
         // 1️⃣ Mettre à jour le cache des entreprises côté frontend immédiatement
         try {

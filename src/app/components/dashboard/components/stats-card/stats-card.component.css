@@ -24,6 +24,15 @@
 
 .icon {
   font-size: 1.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon svg {
+  width: 24px;
+  height: 24px;
+  color: currentColor;
 }
 
 h3 {

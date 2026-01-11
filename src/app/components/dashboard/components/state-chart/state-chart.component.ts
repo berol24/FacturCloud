@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { InvoiceStateBreakdown } from '../../../../models/dashboard.models';
 
@@ -37,7 +37,7 @@ import { InvoiceStateBreakdown } from '../../../../models/dashboard.models';
   `,
   styleUrls: ['./state-chart.component.css'],
 })
-export class StateChartComponent {
+export class StateChartComponent implements OnInit, OnChanges {
   @Input() data: InvoiceStateBreakdown[] = [];
 
   colors = ['#f39c12', '#3498db', '#27ae60', '#e74c3c'];
@@ -52,8 +52,10 @@ export class StateChartComponent {
     this.calculateSegments();
   }
 
-  ngOnChanges(): void {
-    this.calculateSegments();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['data']) {
+      this.calculateSegments();
+    }
   }
 
   private calculateSegments(): void {

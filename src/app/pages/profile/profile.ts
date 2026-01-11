@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
 
 interface UserProfile {
   id: number;
@@ -158,7 +159,8 @@ export class ProfileComponent implements OnInit {
 
   loadProfile(): void {
     // Charger immédiatement (pas en arrière-plan)
-    this.http.get<UserProfile>('/auth/profile').subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/auth/profile` : '/auth/profile';
+    this.http.get<UserProfile>(apiUrl).subscribe({
       next: (profile) => {
         console.log('✅ Profil chargé:', profile);
         
@@ -309,7 +311,8 @@ export class ProfileComponent implements OnInit {
     }
 
     this.isSaving = true;
-    this.http.put('/auth/profile', this.profileForm).subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/auth/profile` : '/auth/profile';
+    this.http.put(apiUrl, this.profileForm).subscribe({
       next: (response: any) => {
         alert('Profil mis à jour avec succès');
         this.isEditingProfile = false; // Désactiver le mode édition
@@ -351,7 +354,8 @@ export class ProfileComponent implements OnInit {
     }
 
     this.isSavingEmail = true;
-    this.http.put('/auth/profile/email', { email: this.emailForm.email }).subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/auth/profile/email` : '/auth/profile/email';
+    this.http.put(apiUrl, { email: this.emailForm.email }).subscribe({
       next: (response: any) => {
         alert('Email mis à jour avec succès. Veuillez vous reconnecter.');
         this.showEmailForm = false;
@@ -398,7 +402,8 @@ export class ProfileComponent implements OnInit {
     }
 
     this.isSavingPassword = true;
-    this.http.put('/auth/profile/password', this.passwordForm).subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/auth/profile/password` : '/auth/profile/password';
+    this.http.put(apiUrl, this.passwordForm).subscribe({
       next: (response: any) => {
         alert('Mot de passe modifié avec succès');
         this.showPasswordForm = false;

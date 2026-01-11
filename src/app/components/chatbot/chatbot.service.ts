@@ -23,31 +23,31 @@ export class ChatbotService {
   // Base de connaissances exhaustive
   private knowledge: KnowledgeEntry[] = [
     // ═══════════════════════════════════════════════════════════════
-    // COMPTE & AUTHENTIFICATION
+    // CLIENT & AUTHENTIFICATION
     // ═══════════════════════════════════════════════════════════════
     {
-      category: 'compte',
+      category: 'client',
       patterns: [
-        'créer un compte', 'creer un compte', 'créer compte', 'creer compte',
-        'comment créer un compte', 'comment creer un compte',
+        'créer un client', 'creer un client', 'créer client', 'creer client',
+        'comment créer un client', 'comment creer un client',
         'inscription', 'inscrire', 's\'inscrire', 'm\'inscrire', 'je veux m\'inscrire',
-        'nouveau compte', 'ouvrir un compte', 'ouvrir compte',
-        'avoir un compte', 'obtenir un compte', 'faire un compte',
+        'nouveau client', 'ouvrir un client', 'ouvrir client',
+        'avoir un client', 'obtenir un client', 'faire un client',
         'enregistrer', 's\'enregistrer', 'register', 'signup', 'sign up',
-        'je n\'ai pas de compte', 'pas de compte', 'besoin d\'un compte',
+        'je n\'ai pas de client', 'pas de client', 'besoin d\'un client',
         'comment s\'inscrire', 'où s\'inscrire', 'ou s\'inscrire',
         'première utilisation', 'nouveau utilisateur', 'nouvel utilisateur',
         'commencer', 'démarrer', 'débuter'
       ],
-      response: '📝 **Comment créer un compte FacturCloud :**\n\n**Étape 1 :** Cliquez sur **"S\'inscrire"** ou **"Créer un compte"**\n\n**Étape 2 :** Remplissez le formulaire :\n• Votre **adresse email**\n• Un **mot de passe** sécurisé (min. 8 caractères)\n• **Nom** de votre entreprise\n• **SIRET** (optionnel)\n\n**Étape 3 :** Cliquez sur **"Valider"**\n\n✅ Vous recevrez un email de confirmation. Ensuite, connectez-vous !',
+      response: '📝 **Comment créer un client FacturCloud :**\n\n**Étape 1 :** Cliquez sur **"S\'inscrire"** ou **"Créer un client"**\n\n**Étape 2 :** Remplissez le formulaire :\n• Votre **adresse email**\n• Un **mot de passe** sécurisé (min. 8 caractères)\n• **Nom** de votre entreprise\n• **SIRET** (optionnel)\n\n**Étape 3 :** Cliquez sur **"Valider"**\n\n✅ Vous recevrez un email de confirmation. Ensuite, connectez-vous !',
       quickReplies: ['Comment se connecter ?', 'C\'est quoi le SIRET ?', 'J\'ai oublié mon mot de passe']
     },
     {
-      category: 'compte',
+      category: 'client',
       patterns: [
         'se connecter', 'connecter', 'connexion', 'login', 'log in',
         'comment se connecter', 'comment me connecter', 'comment connecter',
-        'accéder à mon compte', 'acceder a mon compte', 'accéder au compte',
+        'accéder à mon client', 'acceder a mon client', 'accéder au client',
         'entrer', 'rentrer', 'authentifier', 's\'authentifier',
         'ouvrir session', 'démarrer session', 'identifiant', 'identifiants',
         'je veux me connecter', 'je n\'arrive pas à me connecter',
@@ -56,10 +56,10 @@ export class ChatbotService {
         'où se connecter', 'ou se connecter'
       ],
       response: '🔐 **Comment se connecter à FacturCloud :**\n\n**Étape 1 :** cliquez sur "Connexion" en haut à droite)\n\n**Étape 2 :** Entrez votre **email**\n\n**Étape 3 :** Entrez votre **mot de passe**\n\n**Étape 4 :** Cliquez sur **"Se connecter"**\n\n💡 **Astuce :** Cochez "Se souvenir de moi" pour rester connecté.\n\n⚠️ **Problème ?** Vérifiez que le Caps Lock n\'est pas activé.',
-      quickReplies: ['Créer un compte', 'Mot de passe oublié', 'Dashboard']
+      quickReplies: ['Créer un client', 'Mot de passe oublié', 'Dashboard']
     },
     {
-      category: 'compte',
+      category: 'client',
       patterns: [
         'mot de passe oublié', 'oublié mot de passe', 'oublie mot de passe',
         'mot de passe perdu', 'perdu mot de passe', 'password oublié',
@@ -71,10 +71,10 @@ export class ChatbotService {
         'mdp oublié', 'mdp perdu'
       ],
       response: '🔑 **Mot de passe oublié ?**\n\n**Étape 1 :** Allez sur la page de connexion (**/login**)\n\n**Étape 2 :** Cliquez sur **"Mot de passe oublié ?"**\n\n**Étape 3 :** Entrez votre **adresse email**\n\n**Étape 4 :** Cliquez sur **"Envoyer"**\n\n**Étape 5 :** Vérifiez votre **boîte de réception** (et spam !)\n\n**Étape 6 :** Cliquez sur le lien et créez un nouveau mot de passe\n\n⏰ Le lien expire après 24h.',
-      quickReplies: ['Comment se connecter ?', 'Créer un compte', 'Contacter le support']
+      quickReplies: ['Comment se connecter ?', 'Créer un client', 'Contacter le support']
     },
     {
-      category: 'compte',
+      category: 'client',
       patterns: [
         'déconnecter', 'deconnecter', 'déconnexion', 'deconnexion',
         'se déconnecter', 'me déconnecter', 'logout', 'log out',
@@ -85,13 +85,13 @@ export class ChatbotService {
       quickReplies: ['Comment se connecter ?', 'Dashboard']
     },
     {
-      category: 'compte',
+      category: 'client',
       patterns: [
         'profil', 'mon profil', 'voir profil', 'modifier profil',
         'paramètres', 'parametres', 'réglages', 'reglages', 'settings',
         'mes informations', 'informations personnelles', 'données personnelles',
         'changer email', 'modifier email', 'changer nom', 'modifier nom',
-        'mon compte', 'gérer compte', 'gerer compte', 'compte utilisateur'
+        'mon client', 'gérer client', 'gerer client', 'client utilisateur'
       ],
       response: '👤 **Gérer votre profil :**\n\n**Pour accéder à votre profil :**\n1. Cliquez sur votre **avatar** (en haut à droite)\n2. Sélectionnez **"Mon profil"** ou **"Paramètres"**\n\n**Vous pouvez modifier :**\n• Votre nom / prénom\n• Adresse email\n• Mot de passe\n• Informations entreprise\n• Logo (optionnel)\n\n💡 N\'oubliez pas de **sauvegarder** après modification.',
       quickReplies: ['Changer mot de passe', 'Dashboard', 'Aide']
@@ -109,7 +109,7 @@ export class ChatbotService {
         'page', 'pages', 'section', 'sections', 'onglet', 'onglets',
         'interface', 'écran', 'affichage'
       ],
-      response: '🧭 **Navigation dans FacturCloud :**\n\n**Menu principal (barre latérale) :**\n\n📊 **Dashboard** → Tableau de bord, statistiques\n📄 **Factures** → Liste et création de factures\n👥 **Clients** → Gérer vos clients\n📦 **Articles** → Catalogue produits/services\n⚙️ **Paramètres** → Configuration du compte\n\n**En haut à droite :**\n• 🔔 Notifications\n• 👤 Profil / Déconnexion\n\n💡 Utilisez le **menu hamburger** (☰) sur mobile.',
+      response: '🧭 **Navigation dans FacturCloud :**\n\n**Menu principal (barre latérale) :**\n\n📊 **Dashboard** → Tableau de bord, statistiques\n📄 **Factures** → Liste et création de factures\n👥 **Clients** → Gérer vos clients\n📦 **Articles** → Catalogue produits/services\n⚙️ **Paramètres** → Configuration du client\n\n**En haut à droite :**\n• 🔔 Notifications\n• 👤 Profil / Déconnexion\n\n💡 Utilisez le **menu hamburger** (☰) sur mobile.',
       quickReplies: ['Dashboard', 'Factures', 'Créer une facture']
     },
     {
@@ -380,8 +380,8 @@ export class ChatbotService {
         'comment ça marche', 'comment ca marche', 'fonctionnement',
         'question', 'questions', 'renseignement', 'information'
       ],
-      response: '❓ **Centre d\'aide FacturCloud :**\n\nJe peux vous aider sur :\n\n👤 **Compte**\n• Créer un compte\n• Se connecter\n• Mot de passe oublié\n\n📄 **Factures**\n• Créer une facture\n• Modifier / Supprimer\n• États (brouillon, finalisé, publié)\n• Télécharger PDF\n\n👥 **Clients**\n• Ajouter un client\n• SIRET\n\n📊 **Dashboard**\n• Statistiques\n• Chiffre d\'affaires\n\n**Posez votre question ou cliquez sur une suggestion !**',
-      quickReplies: ['Créer un compte', 'Créer une facture', 'Dashboard', 'États des factures']
+      response: '❓ **Centre d\'aide FacturCloud :**\n\nJe peux vous aider sur :\n\n👤 **client**\n• Créer un client\n• Se connecter\n• Mot de passe oublié\n\n📄 **Factures**\n• Créer une facture\n• Modifier / Supprimer\n• États (brouillon, finalisé, publié)\n• Télécharger PDF\n\n👥 **Clients**\n• Ajouter un client\n• SIRET\n\n📊 **Dashboard**\n• Statistiques\n• Chiffre d\'affaires\n\n**Posez votre question ou cliquez sur une suggestion !**',
+      quickReplies: ['Créer un client', 'Créer une facture', 'Dashboard', 'États des factures']
     },
     {
       category: 'aide',
@@ -400,7 +400,7 @@ export class ChatbotService {
         'joindre', 'appeler', 'téléphone', 'telephone', 'email support',
         'parler à quelqu\'un', 'humain', 'conseiller'
       ],
-      response: '📞 **Contacter le support FacturCloud :**\n\n📧 **Email :** support@facturcloud.fr\n\n⏰ **Horaires :** Lun-Ven, 9h-18h\n\n📝 **Dans votre message, précisez :**\n• Votre email de compte\n• Description du problème\n• Captures d\'écran si possible\n• Message d\'erreur exact\n\n⏱️ **Délai de réponse :** 24-48h ouvrées\n\n🚨 **Urgent ?** Mettez "URGENT" dans l\'objet du mail.',
+      response: '📞 **Contacter le support FacturCloud :**\n\n📧 **Email :** support@facturcloud.fr\n\n⏰ **Horaires :** Lun-Ven, 9h-18h\n\n📝 **Dans votre message, précisez :**\n• Votre email de client\n• Description du problème\n• Captures d\'écran si possible\n• Message d\'erreur exact\n\n⏱️ **Délai de réponse :** 24-48h ouvrées\n\n🚨 **Urgent ?** Mettez "URGENT" dans l\'objet du mail.',
       quickReplies: ['Aide', 'Dashboard']
     },
 
@@ -416,7 +416,7 @@ export class ChatbotService {
         'ce site', 'cette application', 'ce logiciel', 'cet outil'
       ],
       response: '🌐 **FacturCloud - Présentation :**\n\n**FacturCloud** est une application de **gestion de factures** en ligne.\n\n✅ **Fonctionnalités principales :**\n• Créer des factures professionnelles\n• Gérer vos clients (auto-remplissage SIRET)\n• Suivre votre chiffre d\'affaires\n• Exporter en PDF (format Factur-X)\n• Dashboard avec statistiques\n\n🎯 **Pour qui ?**\n• Auto-entrepreneurs\n• TPE / PME\n• Freelances\n• Artisans\n\n💰 **Prix :** Gratuit\n\n📜 **Conformité :** Législation française (Factur-X)',
-      quickReplies: ['Créer un compte', 'Créer une facture', 'Dashboard']
+      quickReplies: ['Créer un client', 'Créer une facture', 'Dashboard']
     },
     {
       category: 'apropos',
@@ -424,8 +424,8 @@ export class ChatbotService {
         'gratuit', 'prix', 'tarif', 'coût', 'cout', 'combien ça coûte',
         'payant', 'abonnement', 'premium', 'version gratuite', 'essai'
       ],
-      response: '💰 **Tarification FacturCloud :**\n\n🆓 **Actuellement GRATUIT !**\n\n**Inclus sans frais :**\n• ✅ Création de factures illimitée\n• ✅ Gestion des clients\n• ✅ Export PDF Factur-X\n• ✅ Dashboard et statistiques\n• ✅ Stockage sécurisé\n\n**Pas de :**\n• ❌ Période d\'essai limitée\n• ❌ Carte bancaire requise\n• ❌ Fonctionnalités bloquées\n\n🚀 Créez votre compte et commencez à facturer !',
-      quickReplies: ['Créer un compte', 'Créer une facture']
+      response: '💰 **Tarification FacturCloud :**\n\n🆓 **Actuellement GRATUIT !**\n\n**Inclus sans frais :**\n• ✅ Création de factures illimitée\n• ✅ Gestion des clients\n• ✅ Export PDF Factur-X\n• ✅ Dashboard et statistiques\n• ✅ Stockage sécurisé\n\n**Pas de :**\n• ❌ Période d\'essai limitée\n• ❌ Carte bancaire requise\n• ❌ Fonctionnalités bloquées\n\n🚀 Créez votre client et commencez à facturer !',
+      quickReplies: ['Créer un client', 'Créer une facture']
     },
 
     // ═══════════════════════════════════════════════════════════════
@@ -438,7 +438,7 @@ export class ChatbotService {
         'coucou', 'hey', 'hi', 'yo', 'wesh', 'cc'
       ],
       response: 'Bonjour ! 👋\n\nJe suis l\'assistant FacturCloud. Comment puis-je vous aider aujourd\'hui ?',
-      quickReplies: ['Créer un compte', 'Créer une facture', 'Dashboard', 'Aide']
+      quickReplies: ['Créer un client', 'Créer une facture', 'Dashboard', 'Aide']
     },
     {
       category: 'salut',
@@ -501,8 +501,8 @@ export class ChatbotService {
         'de quelle manière', 'par où commencer', 'par ou commencer',
         'qu\'est-ce que je dois faire', 'que faire', 'quoi faire'
       ],
-      response: '🤔 **Que souhaitez-vous faire ?**\n\n**Actions courantes :**\n\n👤 **Compte**\n• Créer un compte\n• Se connecter\n\n📄 **Factures**\n• Créer une facture\n• Voir mes factures\n• Télécharger un PDF\n\n📊 **Autre**\n• Accéder au Dashboard\n• Ajouter un client\n\n**Précisez votre question ou cliquez sur une suggestion !**',
-      quickReplies: ['Créer un compte', 'Créer une facture', 'Dashboard', 'Voir mes factures']
+      response: '🤔 **Que souhaitez-vous faire ?**\n\n**Actions courantes :**\n\n👤 **client**\n• Créer un client\n• Se connecter\n\n📄 **Factures**\n• Créer une facture\n• Voir mes factures\n• Télécharger un PDF\n\n📊 **Autre**\n• Accéder au Dashboard\n• Ajouter un client\n\n**Précisez votre question ou cliquez sur une suggestion !**',
+      quickReplies: ['Créer un client', 'Créer une facture', 'Dashboard', 'Voir mes factures']
     },
 
     // ═══════════════════════════════════════════════════════════════
@@ -539,10 +539,10 @@ export class ChatbotService {
   getWelcomeMessage(): ChatMessage {
     return {
       id: `bot-${Date.now()}`,
-      content: 'Bienvenue sur **FacturCloud** ! 👋\n\nJe suis votre assistant virtuel. Je peux répondre à toutes vos questions sur :\n\n• 👤 Votre **compte** (inscription, connexion)\n• 📄 Vos **factures** (création, modification, PDF)\n• 👥 Vos **clients** (ajout, SIRET)\n• 📊 Le **Dashboard** (statistiques)\n\n**Posez-moi votre question !**',
+      content: 'Bienvenue sur **FacturCloud** ! 👋\n\nJe suis votre assistant virtuel. Je peux répondre à toutes vos questions sur :\n\n• 👤 Votre **client** (inscription, connexion)\n• 📄 Vos **factures** (création, modification, PDF)\n• 👥 Vos **clients** (ajout, SIRET)\n• 📊 Le **Dashboard** (statistiques)\n\n**Posez-moi votre question !**',
       sender: 'bot',
       timestamp: new Date(),
-      quickReplies: ['Créer un compte', 'Créer une facture', 'Dashboard', 'Aide']
+      quickReplies: ['Créer un client', 'Créer une facture', 'Dashboard', 'Aide']
     };
   }
 
@@ -558,15 +558,15 @@ export class ChatbotService {
 
     // Message par défaut si aucune correspondance
     return this.createBotMessage(
-      '🤔 Je n\'ai pas trouvé de réponse précise à votre question.\n\n**Essayez de reformuler, par exemple :**\n• "Comment créer un compte ?"\n• "Comment faire une facture ?"\n• "Où voir mes factures ?"\n• "C\'est quoi le SIRET ?"\n\nOu choisissez un sujet ci-dessous.',
-      ['Créer un compte', 'Créer une facture', 'Dashboard', 'Aide', 'C\'est quoi FacturCloud ?']
+      '🤔 Je n\'ai pas trouvé de réponse précise à votre question.\n\n**Essayez de reformuler, par exemple :**\n• "Comment créer un client ?"\n• "Comment faire une facture ?"\n• "Où voir mes factures ?"\n• "C\'est quoi le SIRET ?"\n\nOu choisissez un sujet ci-dessous.',
+      ['Créer un client', 'Créer une facture', 'Dashboard', 'Aide', 'C\'est quoi FacturCloud ?']
     );
   }
 
   handleQuickReply(reply: string): ChatMessage {
     // Mapper les quick replies aux patterns
     const quickReplyMap: { [key: string]: string } = {
-      'Créer un compte': 'comment créer un compte',
+      'Créer un client': 'comment créer un client',
       'Comment se connecter ?': 'comment se connecter',
       'Mot de passe oublié': 'mot de passe oublié',
       'J\'ai oublié mon mot de passe': 'mot de passe oublié',

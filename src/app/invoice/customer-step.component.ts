@@ -51,7 +51,15 @@ import { environment } from '../../environments/environment';
             </div>
           </div>
           <span class="hint">Saisissez le SIRET ou la raison sociale pour rechercher</span>
-          <div class="lookup-message" *ngIf="clientSiretMessage" [class.success]="clientSiretMessage.includes('✅')" [class.error]="clientSiretMessage.includes('⚠️') || clientSiretMessage.includes('introuvable')">
+          <div class="lookup-message" *ngIf="clientSiretMessage" [class.success]="clientSiretMessageType === 'success'" [class.error]="clientSiretMessageType === 'error'">
+            <svg *ngIf="clientSiretMessageType === 'success'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 6px;">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <svg *ngIf="clientSiretMessageType === 'error'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 6px;">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
             {{ clientSiretMessage }}
           </div>
         </div>
@@ -174,7 +182,15 @@ import { environment } from '../../environments/environment';
             </div>
           </div>
           <span class="hint">Saisissez le SIRET ou la raison sociale pour rechercher</span>
-          <div class="lookup-message" *ngIf="lookupMessage" [class.success]="lookupMessage.includes('✅')" [class.error]="lookupMessage.includes('⚠️') || lookupMessage.includes('introuvable')">
+          <div class="lookup-message" *ngIf="lookupMessage" [class.success]="lookupMessageType === 'success'" [class.error]="lookupMessageType === 'error'">
+            <svg *ngIf="lookupMessageType === 'success'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 6px;">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <svg *ngIf="lookupMessageType === 'error'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 6px;">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
             {{ lookupMessage }}
           </div>
         </div>
@@ -497,6 +513,8 @@ export class CustomerStepComponent implements OnInit {
   form: FormGroup;
   lookupMessage = '';
   clientSiretMessage = '';
+  clientSiretMessageType: 'success' | 'error' | '' = '';
+  lookupMessageType: 'success' | 'error' | '' = '';
   prefilling = false;
   clientSuggestions: any[] = [];
   showClientSuggestions = false;
@@ -758,11 +776,13 @@ export class CustomerStepComponent implements OnInit {
     // Toujours déclencher l'autocomplétion si on a au moins 2 caractères
     if (query.length >= 2) {
       this.clientSiretMessage = '';
+      this.clientSiretMessageType = '';
       this.clientSearchSubject.next(query);
     } else {
       this.clientSuggestions = [];
       this.showClientSuggestions = false;
       this.clientSiretMessage = '';
+      this.clientSiretMessageType = '';
     }
     
     // Si c'est un SIRET valide (14 chiffres), faire une recherche automatique pour préremplir
@@ -785,15 +805,18 @@ export class CustomerStepComponent implements OnInit {
             if (data.pays) patchData.client_pays = data.pays;
             
             this.form.patchValue(patchData, { emitEvent: true });
-            this.clientSiretMessage = ''; // Pas de message de succès
+            this.clientSiretMessage = '';
+      this.clientSiretMessageType = ''; // Pas de message de succès
             this.updatePreview();
           } else {
-            this.clientSiretMessage = '⚠️ SIRET introuvable';
+            this.clientSiretMessage = 'SIRET introuvable';
+            this.clientSiretMessageType = 'error';
           }
           this.cdr.detectChanges();
         },
         error: () => {
-          this.clientSiretMessage = '⚠️ SIRET introuvable';
+          this.clientSiretMessage = 'SIRET introuvable';
+          this.clientSiretMessageType = 'error';
           this.cdr.detectChanges();
         }
       });
@@ -839,7 +862,8 @@ export class CustomerStepComponent implements OnInit {
     console.log('[AUTOCOMPLETE] Formulaire après patch:', this.form.value);
     
     setTimeout(() => {
-      this.clientSiretMessage = '✅ Informations préremplies depuis la base de données';
+      this.clientSiretMessage = 'Informations préremplies depuis la base de données';
+      this.clientSiretMessageType = 'success';
       this.updatePreview();
       this.cdr.detectChanges();
     }, 0);
@@ -868,6 +892,7 @@ export class CustomerStepComponent implements OnInit {
     // Toujours déclencher l'autocomplétion si on a au moins 2 caractères
     if (query.length >= 2) {
       this.lookupMessage = '';
+      this.lookupMessageType = '';
       // Ne pas masquer les suggestions pendant la recherche
       console.log('[COMPTE INPUT] Déclenchement recherche autocomplétion');
       this.compteSearchSubject.next(query);
@@ -875,6 +900,7 @@ export class CustomerStepComponent implements OnInit {
       this.compteSuggestions = [];
       this.showCompteSuggestions = false;
       this.lookupMessage = '';
+      this.lookupMessageType = '';
     }
     
     // Si c'est un SIRET valide (14 chiffres), faire une recherche automatique pour préremplir
@@ -899,20 +925,23 @@ export class CustomerStepComponent implements OnInit {
             if (data.pays) patchData.pays = data.pays;
             
             this.form.patchValue(patchData, { emitEvent: true });
-            this.lookupMessage = ''; // Pas de message de succès
+            this.lookupMessage = '';
+      this.lookupMessageType = ''; // Pas de message de succès
             this.updatePreview();
             console.log('[COMPTE INPUT] ✅ Préremplissage réussi');
             // Ne pas masquer les suggestions après préremplissage
             // Les suggestions peuvent toujours être affichées si l'utilisateur veut voir d'autres options
           } else {
             console.log('[COMPTE INPUT] ⚠️ SIRET introuvable dans les comptes');
-            this.lookupMessage = '⚠️ SIRET introuvable';
+            this.lookupMessage = 'SIRET introuvable';
+            this.lookupMessageType = 'error';
           }
           this.cdr.detectChanges();
         },
         error: (error) => {
           console.error('[COMPTE INPUT] ❌ Erreur lors de la recherche:', error);
-          this.lookupMessage = '⚠️ SIRET introuvable';
+          this.lookupMessage = 'SIRET introuvable';
+          this.lookupMessageType = 'error';
           this.cdr.detectChanges();
         }
       });
@@ -972,7 +1001,8 @@ export class CustomerStepComponent implements OnInit {
     console.log('[AUTOCOMPLETE COMPTE] Formulaire après patch:', this.form.value);
     
     setTimeout(() => {
-      this.lookupMessage = ''; // Pas de message de succès
+      this.lookupMessage = '';
+      this.lookupMessageType = ''; // Pas de message de succès
       this.updatePreview();
       this.cdr.detectChanges();
     }, 0);

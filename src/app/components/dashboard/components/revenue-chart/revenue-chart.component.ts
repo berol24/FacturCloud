@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MonthlyRevenue } from '../../../../models/dashboard.models';
 
@@ -27,7 +27,7 @@ import { MonthlyRevenue } from '../../../../models/dashboard.models';
   `,
   styleUrls: ['./revenue-chart.component.css'],
 })
-export class RevenueChartComponent implements OnInit {
+export class RevenueChartComponent implements OnInit, OnChanges {
   @Input() data: MonthlyRevenue[] = [];
 
   maxRevenue = 0;
@@ -36,8 +36,10 @@ export class RevenueChartComponent implements OnInit {
     this.calculateMaxRevenue();
   }
 
-  ngOnChanges(): void {
-    this.calculateMaxRevenue();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['data']) {
+      this.calculateMaxRevenue();
+    }
   }
 
   private calculateMaxRevenue(): void {

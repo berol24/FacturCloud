@@ -22,31 +22,31 @@
       <app-stats-card
         title="Factures Brouillon"
         [value]="stats?.draftInvoices ?? 0"
-        icon="📝"
+        iconType="draft"
         color="warning"
       />
       <app-stats-card
         title="Factures Publiées"
         [value]="stats?.publishedInvoices ?? 0"
-        icon="✓"
+        iconType="published"
         color="success"
       />
       <app-stats-card
         title="CA du Mois"
         [value]="'€ ' + (stats?.monthlyTotal ?? 0).toFixed(2)"
-        icon="💰"
+        iconType="revenue"
         color="info"
       />
       <app-stats-card
         title="Clients"
         [value]="stats?.totalClientsCount ?? 0"
-        icon="👥"
+        iconType="clients"
         color="primary"
       />
       <app-stats-card
         title="Factures Impayées"
         [value]="stats?.unpaidInvoices ?? 0"
-        icon="⚠️"
+        iconType="unpaid"
         color="danger"
       />
     </div>
