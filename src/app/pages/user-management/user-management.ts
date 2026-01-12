@@ -7,6 +7,7 @@ import { Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { UserManagementService, CreateSubUserDto, SubUser } from '../../services/user-management.service';
 import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-user-management',
@@ -145,8 +146,8 @@ export class UserManagementComponent implements OnInit {
         this.userCompaniesSubscriptions[uid] = null;
       }
 
-      const url = `/clients/users/${uid}/companies?t=${Date.now()}`;
-      this.userCompaniesSubscriptions[uid] = this.http.get<any[]>(url).subscribe({
+      const apiUrl = environment.production ? `${environment.apiUrl}/clients/users/${uid}/companies?t=${Date.now()}` : `/clients/users/${uid}/companies?t=${Date.now()}`;
+      this.userCompaniesSubscriptions[uid] = this.http.get<any[]>(apiUrl).subscribe({
         next: (companies) => {
           (user as any).companies = Array.isArray(companies) ? companies : [];
           console.log(`✅ Entreprises chargées pour l'utilisateur ${uid}:`, (user as any).companies.length);
@@ -170,27 +171,36 @@ export class UserManagementComponent implements OnInit {
     }
 
     // Essayer d'abord l'endpoint spécifique (avec cache-buster)
-    const url = `/clients/users/${userId}/companies?t=${Date.now()}`;
-    this.userCompaniesSubscriptions[userId] = this.http.get<any[]>(url).subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/clients/users/${userId}/companies?t=${Date.now()}` : `/clients/users/${userId}/companies?t=${Date.now()}`;
+    console.log('🔄 Chargement des entreprises pour l\'utilisateur', userId, 'via:', apiUrl);
+    this.userCompaniesSubscriptions[userId] = this.http.get<any[]>(apiUrl).subscribe({
       next: (companies) => {
+        console.log('📦 Réponse reçue pour userId', userId, ':', companies);
         // vérifier que l'utilisateur édité n'a pas changé entre temps
         if (!this.editingUser || this.editingUser.id !== userId) {
-          console.log('Réponse companies ignorée car editingUser a changé', userId);
+          console.log('⚠️ Réponse companies ignorée car editingUser a changé', userId);
           return;
         }
-        if (companies && companies.length > 0) {
-          this.editUserCompanies = companies;
-          this.editSelectedCompanyIds = companies.map((c: any) => c.id || c.clientId);
-          console.log('✅ Entreprises chargées via getUserCompanies:', this.editSelectedCompanyIds);
+        if (companies && Array.isArray(companies) && companies.length > 0) {
+          this.editUserCompanies = companies.map((c: any) => ({
+            id: c.id || c.clientId,
+            nom: c.nom || c.name || `Entreprise ${c.id || c.clientId}`,
+            role: c.role || 'Utilisateur'
+          }));
+          this.editSelectedCompanyIds = this.editUserCompanies.map((c: any) => c.id).filter((id: any) => id != null);
+          console.log('✅ Entreprises chargées via getUserCompanies:', this.editUserCompanies);
+          console.log('✅ IDs sélectionnés:', this.editSelectedCompanyIds);
           // Forcer la détection de changement pour cocher les checkboxes
           this.cdr.detectChanges();
         } else {
+          console.log('⚠️ Aucune entreprise dans la réponse, utilisation du fallback');
           // Si pas de résultat, essayer de récupérer depuis le profil utilisateur
           this.loadUserCompaniesFromProfile(userId);
         }
       },
       error: (error) => {
-        console.warn('Endpoint getUserCompanies non disponible, utilisation du fallback:', error);
+        console.error('❌ Erreur lors du chargement des entreprises:', error);
+        console.warn('⚠️ Endpoint getUserCompanies non disponible, utilisation du fallback');
         // Fallback: récupérer depuis le profil utilisateur
         this.loadUserCompaniesFromProfile(userId);
       }
@@ -223,12 +233,20 @@ export class UserManagementComponent implements OnInit {
     
     // Charger les entreprises de l'utilisateur via l'API
     // On va utiliser l'endpoint qui retourne les entreprises d'un utilisateur
-    this.http.get<any[]>(`/clients/users/${userId}/companies`).subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/clients/users/${userId}/companies` : `/clients/users/${userId}/companies`;
+    console.log('🔄 loadUserCompaniesFromProfile - Chargement via:', apiUrl);
+    this.http.get<any[]>(apiUrl).subscribe({
       next: (companies) => {
-        if (companies && companies.length > 0) {
-          this.editUserCompanies = companies;
-          this.editSelectedCompanyIds = companies.map((c: any) => c.id || c.clientId);
-          console.log('✅ Entreprises chargées depuis l\'API:', this.editSelectedCompanyIds);
+        console.log('📦 loadUserCompaniesFromProfile - Réponse:', companies);
+        if (companies && Array.isArray(companies) && companies.length > 0) {
+          this.editUserCompanies = companies.map((c: any) => ({
+            id: c.id || c.clientId,
+            nom: c.nom || c.name || `Entreprise ${c.id || c.clientId}`,
+            role: c.role || 'Utilisateur'
+          }));
+          this.editSelectedCompanyIds = this.editUserCompanies.map((c: any) => c.id).filter((id: any) => id != null);
+          console.log('✅ Entreprises chargées depuis l\'API:', this.editUserCompanies);
+          console.log('✅ IDs sélectionnés:', this.editSelectedCompanyIds);
           // Forcer la détection de changement pour cocher les checkboxes
           this.cdr.detectChanges();
         } else {
@@ -236,6 +254,7 @@ export class UserManagementComponent implements OnInit {
         }
       },
       error: (error) => {
+        console.error('❌ loadUserCompaniesFromProfile - Erreur:', error);
         console.warn('⚠️ Impossible de charger les entreprises depuis l\'API, utilisation du fallback:', error);
         // Fallback: si l'utilisateur qu'on édite est l'utilisateur connecté, utiliser son profil
         const currentUserInfo = this.authService.getUserInfo();
