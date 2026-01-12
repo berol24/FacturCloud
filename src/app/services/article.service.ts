@@ -46,9 +46,8 @@ export interface CreateArticleDto {
 })
 export class ArticleService {
   private get apiUrl(): string {
-    return environment.production 
-      ? `${environment.apiUrl}/articles` 
-      : '/articles'; // Utiliser le proxy en développement
+    // Toujours utiliser l'URL absolue pour éviter les requêtes relatives en prod
+    return `${environment.apiUrl}/articles`;
   }
   private authService = inject(AuthService);
 

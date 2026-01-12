@@ -19,9 +19,8 @@ export interface LoginResponse {
 })
 export class AuthService {
   private get apiUrl(): string {
-    return environment.production 
-      ? `${environment.apiUrl}/auth` 
-      : '/auth'; // Utiliser le proxy en développement
+    // Utiliser une base absolue pour éviter toute redirection vers index.html
+    return `${environment.apiUrl}/auth`;
   }
 
   constructor(private http: HttpClient) {}
