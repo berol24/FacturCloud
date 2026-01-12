@@ -11,8 +11,11 @@ import { RouterModule } from '@angular/router';
 })
 export class LandingPageComponent {
   currentYear: number;
+  imageVersion: string;
 
   constructor() {
     this.currentYear = new Date().getFullYear();
+    // Cache-busting pour forcer le rechargement des images
+    this.imageVersion = '?v=1.0';
   }
 }

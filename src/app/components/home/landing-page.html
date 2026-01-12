@@ -68,14 +68,16 @@
       <div class="video-container">
         <div class="video-wrapper">
           <iframe
-      width="100%"
-      height="400"
-      src="https://www.youtube.com/embed/ySlWraL3J1g"
-      title="Pourquoi la facturation électronique"
-      frameborder="0"
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-      allowfullscreen>
-    </iframe>
+            width="100%"
+            height="400"
+            src="https://www.youtube.com/embed/ySlWraL3J1g"
+            title="Pourquoi la facturation électronique"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade">
+          </iframe>
         </div>
       </div>
 
@@ -165,7 +167,10 @@
       <div class="process-grid">
         <div class="process-item">
           <div class="process-visual">
-            <img src="assets/images/login_page.png" alt="Login_page" />
+            <img 
+              [src]="'assets/images/login_page.png' + imageVersion" 
+              alt="Page de connexion FacturCloud"
+            />
           </div>
           <div class="process-description">
             <div class="step-number">01</div>
@@ -181,13 +186,13 @@
             <p>Utilisez notre interface intuitive pour créer des factures conformes au format Factur-X.</p>
           </div>
           <div class="process-visual">
-            <img src="assets/images/facture_image.png" alt="Étape 2" />
+            <img src="assets/images/facture_image.png" alt="Création de facture FacturCloud" loading="lazy" />
           </div>
         </div>
 
         <div class="process-item">
           <div class="process-visual">
-            <img src="assets/images/image_pdf.png" alt="Étape 3" />
+            <img src="assets/images/image_pdf.png" alt="Facture PDF FacturCloud" loading="lazy" />
           </div>
           <div class="process-description">
             <div class="step-number">03</div>
@@ -207,7 +212,9 @@
             title="Démonstration FacturCloud" 
             frameborder="0" 
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-            allowfullscreen>
+            allowfullscreen
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade">
           </iframe>
         </div>
       </div>
