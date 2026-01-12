@@ -62,6 +62,8 @@ deploy:
         --exclude='node_modules' \
         $BUILD_DIR/ \
         $VPS_USER@$VPS_HOST:$DEPLOY_PATH/
+    - echo "🔧 Setting correct permissions..."
+    - ssh $VPS_USER@$VPS_HOST "sudo chown -R myinvoice:myinvoice $DEPLOY_PATH && sudo chmod -R 755 $DEPLOY_PATH && sudo find $DEPLOY_PATH/assets -type f -exec chmod 644 {} \;"
     - echo "🔄 Reloading Nginx..."
     - ssh $VPS_USER@$VPS_HOST "sudo systemctl reload nginx"
     - echo "✅ Deployment completed!"
