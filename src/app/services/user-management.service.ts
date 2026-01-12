@@ -27,9 +27,9 @@ export interface SubUser {
 })
 export class UserManagementService {
   private get apiUrl(): string {
-    return environment.production 
-      ? `${environment.apiUrl}/clients` 
-      : '/clients'; // Utiliser le proxy en développement
+    // Toujours utiliser l'URL absolue de l'API pour éviter les appels relatifs
+    // qui peuvent être redirigés vers l'index.html en production.
+    return `${environment.apiUrl}/clients`;
   }
 
   constructor(

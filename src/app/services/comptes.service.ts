@@ -47,9 +47,8 @@ interface ComptesResponseFromAPI {
 })
 export class ComptesService {
   private get apiUrl(): string {
-    return environment.production 
-      ? `${environment.apiUrl}/comptes` 
-      : '/comptes'; // Utiliser le proxy en développement
+    // Toujours cibler l'API absolue
+    return `${environment.apiUrl}/comptes`;
   }
   private authService = inject(AuthService);
 

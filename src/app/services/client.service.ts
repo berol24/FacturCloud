@@ -28,9 +28,8 @@ export interface ClientCreateDto {
 })
 export class ClientService {
   private get apiUrl(): string {
-    return environment.production 
-      ? `${environment.apiUrl}/clients` 
-      : '/clients'; // Utiliser le proxy en développement
+    // Utiliser systématiquement l'URL absolue pour éviter les requêtes relatives en prod
+    return `${environment.apiUrl}/clients`;
   }
 
   constructor(private http: HttpClient) {}

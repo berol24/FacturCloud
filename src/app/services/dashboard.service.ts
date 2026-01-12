@@ -41,9 +41,8 @@ interface DashboardResponse {
 })
 export class DashboardService {
   private get apiUrl(): string {
-    return environment.production 
-      ? `${environment.apiUrl}/dashboard` 
-      : 'http://localhost:3000/dashboard';
+    // Utiliser l'URL absolue de l'API pour tous les environnements
+    return `${environment.apiUrl}/dashboard`;
   }
   private authService = inject(AuthService);
 

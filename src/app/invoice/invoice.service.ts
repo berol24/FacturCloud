@@ -112,9 +112,8 @@ export class InvoiceService {
   }
 
   private getApiBase(): string {
-    return environment.production 
-      ? environment.apiUrl 
-      : 'http://localhost:3000';
+    // Toujours pointer vers l'API absolue
+    return environment.apiUrl;
   }
 
   private getHeaders(): HttpHeaders {

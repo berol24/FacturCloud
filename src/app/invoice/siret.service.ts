@@ -17,9 +17,8 @@ export interface SiretData {
 @Injectable({ providedIn: 'root' })
 export class SiretService {
   private get apiBase(): string {
-    return environment.production 
-      ? environment.apiUrl 
-      : ''; // Utiliser le proxy en développement
+    // Base absolue de l'API
+    return environment.apiUrl;
   }
 
   constructor(private http: HttpClient) {}
