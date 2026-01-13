@@ -15,7 +15,7 @@ export class LandingPageComponent {
 
   constructor() {
     this.currentYear = new Date().getFullYear();
-    // Cache-busting pour forcer le rechargement des images
-    this.imageVersion = '?v=1.0';
+    // Cache-busting dynamique pour forcer le rechargement des images
+    this.imageVersion = '?v=' + Date.now();
   }
 }

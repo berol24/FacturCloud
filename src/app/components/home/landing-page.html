@@ -49,9 +49,10 @@
           <div class="dashboard-preview">
             <div class="image-frame desktop-frame">
               <img 
-                src="assets/images/image_dashboard1.png" 
+                [src]="'assets/images/image_dashboard1.png' + imageVersion" 
                 alt="Dashboard FacturCloud Desktop" 
                 class="dashboard-image desktop-image"
+                onerror="this.onerror=null;this.src='assets/images/placeholder.png';"
               />
             </div>
           </div>
@@ -186,13 +187,13 @@
             <p>Utilisez notre interface intuitive pour créer des factures conformes au format Factur-X.</p>
           </div>
           <div class="process-visual">
-            <img src="assets/images/facture_image.png" alt="Création de facture FacturCloud" loading="lazy" />
+            <img [src]="'assets/images/facture_image.png' + imageVersion" alt="Création de facture FacturCloud" loading="lazy" onerror="this.onerror=null;this.src='assets/images/placeholder.png';" />
           </div>
         </div>
 
         <div class="process-item">
           <div class="process-visual">
-            <img src="assets/images/image_pdf.png" alt="Facture PDF FacturCloud" loading="lazy" />
+            <img [src]="'assets/images/image_pdf.png' + imageVersion" alt="Facture PDF FacturCloud" loading="lazy" onerror="this.onerror=null;this.src='assets/images/placeholder.png';" />
           </div>
           <div class="process-description">
             <div class="step-number">03</div>
