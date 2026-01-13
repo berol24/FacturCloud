@@ -75,6 +75,19 @@
 
   <!-- Mobile Menu -->
   <div class="mobile-menu" [class.open]="isMenuOpen">
+    <!-- Company Selector for Mobile -->
+    <div class="mobile-company-selector" *ngIf="isLoggedIn() && companies.length > 0">
+      <label class="mobile-company-label">Entreprise active</label>
+      <select 
+        class="mobile-company-select" 
+        [value]="selectedCompanyId"
+        (change)="onCompanyChange(+$any($event.target).value)">
+        <option *ngFor="let company of companies" [value]="company.id">
+          {{ company.nom }} ({{ company.role }})
+        </option>
+      </select>
+    </div>
+    
     <a routerLink="/dashboard" routerLinkActive="active" class="mobile-nav-link" (click)="toggleMenu()">
       Dashboard
     </a>

@@ -606,12 +606,8 @@ export class ChatbotComponent implements OnInit, AfterViewChecked {
   constructor(private chatbotService: ChatbotService) {}
 
   ngOnInit(): void {
-    // Ouvrir automatiquement le chatbot après 2.5 secondes
-    setTimeout(() => {
-      if (!this.hasOpenedOnce) {
-        this.openChat();
-      }
-    }, 2500);
+    // Le chatbot ne s'ouvre plus automatiquement
+    // L'utilisateur doit cliquer sur le bouton pour l'ouvrir
   }
 
   ngAfterViewChecked(): void {

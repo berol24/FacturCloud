@@ -140,13 +140,13 @@ export class InvoiceService {
       }
     }
 
-    // Générer un numéro de facture unique si non fourni
-    const numeroFacture = `FACT-${Date.now()}`;
+    // Le numéro de facture sera généré automatiquement par le backend lors de la publication
+    // Conforme aux exigences légales françaises: FAC-AAAA-NNNNN
     const dateEmission = new Date().toISOString();
     
     const dto: any = {
       // Champs requis par le DTO
-      numero_facture: numeroFacture,
+      // numero_facture n'est plus envoyé, il sera généré à la publication
       type: 'facture',
       date_emission: dateEmission,
       total_ht: Number(inv.subtotal) || 0,
