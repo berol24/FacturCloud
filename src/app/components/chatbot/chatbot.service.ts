@@ -181,8 +181,8 @@ export class ChatbotService {
         'référence facture', 'reference facture', 'format numéro',
         'changer numéro', 'personnaliser numéro', 'préfixe facture'
       ],
-      response: '**Numérotation des factures :**\n\n**Format par défaut :** FACT-AAAA-XXXXX\n• AAAA = Année\n• XXXXX = Numéro séquentiel\n\n**Exemple :** FACT-2026-00001\n\n**Règles légales :**\n• Numérotation **continue** et **chronologique**\n• Pas de "trous" dans la séquence\n• Unique pour chaque facture\n\n**Personnalisation :** Pour personnaliser le préfixe, allez dans **Profil** → **Paramètres**.',
-      quickReplies: ['Créer une facture', 'Profil']
+      response: '**Numérotation des factures :**\n\n**Format légal français :** FAC-AAAA-NNNNN\n• FAC = Préfixe (AVOIR pour les avoirs)\n• AAAA = Année (2026, 2027...)\n• NNNNN = Numéro séquentiel (00001, 00002...)\n\n**Exemple :** FAC-2026-00001, FAC-2026-00002\n\n**Génération automatique :**\n• Le numéro est attribué **à la publication**\n• Numérotation **continue** et **chronologique**\n• **Incrémental** sans trou dans la séquence\n• Unique et **conforme à la loi française**\n\n**Règles légales (Art. 242 nonies A CGI) :**\n• Séquence continue obligatoire\n• Pas de doublon ni de saut\n• Conservation 10 ans',
+      quickReplies: ['Créer une facture', 'Publier une facture']
     },
 
     // ═══════════════════════════════════════════════════════════════
