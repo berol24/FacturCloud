@@ -66,7 +66,7 @@ import { environment } from '../../environments/environment';
 
         <div class="form-group">
           <label for="name">
-            Nom / Raison sociale <span class="required">*</span>
+            Nom <span class="required">*</span>
           </label>
           <input
             id="name"

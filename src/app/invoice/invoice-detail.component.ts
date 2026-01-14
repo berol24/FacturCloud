@@ -180,7 +180,7 @@ import { SiretService } from './siret.service';
               <div class="info-card">
                 <div class="form-grid">
                   <div class="form-field">
-                    <label>Nom / Raison sociale <span style="color: #ff4444;">*</span></label>
+                    <label>Nom <span style="color: #ff4444;">*</span></label>
                     <input type="text" [(ngModel)]="editModel.client_nom" (ngModelChange)="onClientChange()" placeholder="Nom de l'entreprise" />
                   </div>
                   <div class="form-field">

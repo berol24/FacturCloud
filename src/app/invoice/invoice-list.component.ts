@@ -34,7 +34,7 @@ import { AuthService } from '../services/auth.service';
         <div *ngIf="!isLoading() && invoices.length > 0" class="invoices-grid">
           <div *ngFor="let invoice of invoices" class="invoice-card">
             <div class="card-header">
-              <div class="invoice-id">#{{ invoice.id || invoice.numero_facture || 'N/A' }}</div>
+              <div class="invoice-id">#{{ invoice.numero_facture && !invoice.numero_facture.startsWith('TEMP-') ? invoice.numero_facture : 'Brouillon' }}</div>
               <div class="invoice-date">{{ formatDate(invoice.date_emission || invoice.date) }}</div>
             </div>
             <div class="card-body">
@@ -385,6 +385,16 @@ export class InvoiceListComponent implements OnInit {
     this.errorMessage.set('');
     try {
       this.invoices = await this.svc.findAll();
+
+      // Tri: plus récent -> plus ancien
+      this.invoices = [...this.invoices].sort((a, b) => {
+        const aDate = new Date(a?.publish_date || a?.date_emission || a?.created_at || 0).getTime();
+        const bDate = new Date(b?.publish_date || b?.date_emission || b?.created_at || 0).getTime();
+        if (aDate !== bDate) return bDate - aDate;
+        const aId = Number(a?.id || 0);
+        const bId = Number(b?.id || 0);
+        return bId - aId;
+      });
     } catch (e: any) {
       console.error(e);
       this.errorMessage.set('Impossible de récupérer les factures. ' + (e?.message || String(e)));
@@ -413,8 +423,8 @@ export class InvoiceListComponent implements OnInit {
   }
 
   viewDetails(invoice: any) {
-    // Prioriser l'ID numérique, sinon utiliser numero_facture
-    const id = invoice.id || invoice.numero_facture;
+    // Utiliser l'ID numérique pour éviter toute ambiguïté si plusieurs entreprises ont le même numero_facture
+    const id = invoice.id;
     if (id) {
       console.log('[VIEW] Navigation vers facture:', { id, invoiceId: invoice.id, numero: invoice.numero_facture });
       this.router.navigate(['/invoices', String(id)]);

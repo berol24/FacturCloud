@@ -23,6 +23,8 @@ export class AuthService {
     return `${environment.apiUrl}/auth`;
   }
 
+  private refreshInFlight: Promise<LoginResponse | null> | null = null;
+
   constructor(private http: HttpClient) {}
 
   // Méthode Observable (pour compatibilité)
@@ -86,6 +88,22 @@ export class AuthService {
   }
 
   /**
+   * Rafraîchissement avec single-flight: si plusieurs requêtes 401 arrivent en même temps,
+   * une seule requête /auth/refresh est envoyée.
+   */
+  async refreshTokensSingleFlight(): Promise<LoginResponse | null> {
+    if (this.refreshInFlight) {
+      return this.refreshInFlight;
+    }
+
+    this.refreshInFlight = this.refreshTokens().finally(() => {
+      this.refreshInFlight = null;
+    });
+
+    return this.refreshInFlight;
+  }
+
+  /**
    * Charger et filtrer les entreprises de l'utilisateur après connexion
    * Ne garde que les entreprises auxquelles l'utilisateur est affilié
    */
@@ -145,6 +163,8 @@ export class AuthService {
   logout() {
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
+    localStorage.removeItem('currentClientId');
+    localStorage.removeItem('userCompanies');
   }
 
   /**
