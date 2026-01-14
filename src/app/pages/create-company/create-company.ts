@@ -28,6 +28,8 @@ export class CreateCompanyComponent implements OnInit {
     ville: '',
     pays: 'France',
     commentaire: '',
+    iban: '', // IBAN de l'entreprise
+    bic: '', // BIC de l'entreprise
   };
 
   constructor(

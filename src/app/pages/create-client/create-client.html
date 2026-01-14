@@ -293,6 +293,37 @@
             ></textarea>
           </div>
 
+          <!-- COORDONNÉES BANCAIRES -->
+          <div class="input-group" style="margin-top: 24px;">
+            <h3 style="margin-bottom: 16px; font-size: 16px; font-weight: 600; color: #333;">Coordonnées bancaires</h3>
+          </div>
+
+          <!-- IBAN -->
+          <div class="input-group">
+            <label>IBAN <span class="optional-label">(optionnel)</span></label>
+            <input
+              type="text"
+              name="iban"
+              placeholder="FR76 1234 5678 9012 3456 7890 123"
+              [(ngModel)]="client.iban"
+              maxlength="34"
+            />
+            <small class="helper-text">Format international (15-34 caractères)</small>
+          </div>
+
+          <!-- BIC -->
+          <div class="input-group">
+            <label>BIC (SWIFT) <span class="optional-label">(optionnel)</span></label>
+            <input
+              type="text"
+              name="bic"
+              placeholder="BNPAFRPPXXX"
+              [(ngModel)]="client.bic"
+              maxlength="11"
+            />
+            <small class="helper-text">Code SWIFT (8-11 caractères)</small>
+          </div>
+
         </div>
 
         <!-- BOUTONS DE NAVIGATION -->

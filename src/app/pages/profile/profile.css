@@ -528,6 +528,12 @@ select.form-input {
   margin-bottom: 1rem;
 }
 
+.company-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .company-info {
   display: flex;
   align-items: center;
@@ -552,6 +558,25 @@ select.form-input {
 .btn-edit-company:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: #444;
+}
+
+.btn-delete-company {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-delete-company:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
 }
 
 .company-form {

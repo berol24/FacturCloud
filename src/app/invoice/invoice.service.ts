@@ -184,7 +184,9 @@ export class InvoiceService {
         code_postal: customer.code_postal || '',
         ville: customer.ville || '',
         pays: customer.pays || 'France',
-        email: customer.email || ''
+        email: customer.email || '',
+        iban: customer.iban || undefined,
+        bic: customer.bic || undefined
       };
     }
 

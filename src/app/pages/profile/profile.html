@@ -299,13 +299,23 @@
                 {{ client.role }}
               </span>
             </div>
-            <button
-              *ngIf="client.role === 'Admin'"
-              class="btn-edit-company"
-              (click)="toggleCompanyForm(client.id)"
-            >
-              {{ showCompanyForm[client.id] ? 'Annuler' : 'Modifier' }}
-            </button>
+            <div class="company-actions">
+              <button
+                *ngIf="client.role === 'Admin'"
+                class="btn-edit-company"
+                (click)="toggleCompanyForm(client.id)"
+              >
+                {{ showCompanyForm[client.id] ? 'Annuler' : 'Modifier' }}
+              </button>
+              <button
+                *ngIf="client.role === 'Admin'"
+                class="btn-delete-company"
+                (click)="deleteCompany(client.id, client.nom)"
+                title="Supprimer cette entreprise"
+              >
+                Supprimer
+              </button>
+            </div>
           </div>
 
           <!-- Formulaire de modification d'entreprise (admin uniquement) -->
@@ -416,6 +426,39 @@
                 class="form-input"
                 rows="3"
               ></textarea>
+            </div>
+
+            <!-- Coordonnées bancaires -->
+            <div class="form-section-bank" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #2a2a2a;">
+              <h3 style="color: #fff; font-size: 1rem; font-weight: 600; margin-bottom: 1rem;">Coordonnées bancaires</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>IBAN</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="companyForms[client.id].iban"
+                    placeholder="FR76 1234 5678 9012 3456 7890 123"
+                    maxlength="34"
+                    class="form-input"
+                  />
+                  <small style="display: block; margin-top: 4px; color: #666; font-size: 12px;">
+                    Format international (15-34 caractères)
+                  </small>
+                </div>
+                <div class="form-group">
+                  <label>BIC (SWIFT)</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="companyForms[client.id].bic"
+                    placeholder="BNPAFRPPXXX"
+                    maxlength="11"
+                    class="form-input"
+                  />
+                  <small style="display: block; margin-top: 4px; color: #666; font-size: 12px;">
+                    Code SWIFT (8-11 caractères)
+                  </small>
+                </div>
+              </div>
             </div>
 
             <div class="form-actions">

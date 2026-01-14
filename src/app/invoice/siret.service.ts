@@ -12,6 +12,8 @@ export interface SiretData {
   code_postal: string;
   ville: string;
   pays: string;
+  iban?: string;
+  bic?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -63,7 +65,9 @@ export class SiretService {
             adresse_ligne2: compteExact.adresse_ligne2 || '',
             code_postal: compteExact.code_postal || '',
             ville: compteExact.ville || '',
-            pays: compteExact.pays || 'France'
+            pays: compteExact.pays || 'France',
+            iban: compteExact.iban || undefined,
+            bic: compteExact.bic || undefined
           };
           console.log('[SIRET] ✅ Données trouvées dans les COMPTES (BDD):', data);
           return of(data);
@@ -94,7 +98,9 @@ export class SiretService {
                 adresse_ligne2: clientExact.adresse_ligne2 || '',
                 code_postal: clientExact.code_postal || '',
                 ville: clientExact.ville || '',
-                pays: clientExact.pays || 'France'
+                pays: clientExact.pays || 'France',
+                iban: clientExact.iban || undefined,
+                bic: clientExact.bic || undefined
               };
               console.log('[SIRET] ✅ Données trouvées dans les CLIENTS (BDD):', data);
               return of(data);
@@ -166,7 +172,9 @@ export class SiretService {
             adresse_ligne2: compteExact.adresse_ligne2 || '',
             code_postal: compteExact.code_postal || '',
             ville: compteExact.ville || '',
-            pays: compteExact.pays || 'France'
+            pays: compteExact.pays || 'France',
+            iban: compteExact.iban || undefined,
+            bic: compteExact.bic || undefined
           };
           console.log('[SIRET COMPTE] ✅ Données trouvées dans les COMPTES (BDD):', data);
           return data;

@@ -31,6 +31,8 @@ export class CreateClient {
     ville: '',
     pays: 'France',
     commentaire: '',
+    iban: '', // IBAN du client
+    bic: '', // BIC du client
   };
 
   passwordRules = {
@@ -174,6 +176,8 @@ export class CreateClient {
       ville: this.client.ville,
       pays: this.client.pays,
       commentaire: this.client.commentaire || null,
+      iban: this.client.iban || null,
+      bic: this.client.bic || null,
     };
 
     this.clientService.createClient(payload).subscribe({

@@ -21,6 +21,8 @@ export interface ClientCreateDto {
   ville?: string | null;
   pays?: string | null;
   commentaire?: string | null;
+  iban?: string | null;
+  bic?: string | null;
 }
 
 @Injectable({
@@ -52,6 +54,8 @@ export class ClientService {
       ville: client.ville,
       pays: client.pays,
       commentaire: client.commentaire,
+      iban: client.iban,
+      bic: client.bic,
     };
 
     console.log('Payload envoyé au backend:', payload);
