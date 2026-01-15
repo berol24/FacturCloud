@@ -230,7 +230,9 @@ export class ProfileComponent implements OnInit {
     }
 
       // ajouter un cache-buster pour éviter les 304 et les réponses mises en cache
-      const url = `/clients/${clientId}?t=${Date.now()}`;
+      const url = environment.production
+        ? `${environment.apiUrl}/clients/${clientId}?t=${Date.now()}`
+        : `/clients/${clientId}?t=${Date.now()}`;
       this.companyDataSubscriptions[clientId] = this.http.get<any>(url).subscribe({
       next: (company) => {
         // Toujours arrêter le chargement dès qu'on a une réponse
