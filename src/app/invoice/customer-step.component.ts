@@ -147,6 +147,34 @@ import { environment } from '../../environments/environment';
           />
         </div>
 
+        <!-- Coordonnées bancaires Émetteur -->
+        <div class="section-header" style="margin-top: 24px;">
+          <h3>Coordonnées bancaires (Émetteur)</h3>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="client_iban">IBAN</label>
+            <input
+              id="client_iban"
+              formControlName="client_iban"
+              placeholder="FR76 1234 5678 9012 3456 7890 123"
+              maxlength="34"
+            />
+            <span class="hint">Format international (15-34 caractères)</span>
+          </div>
+          <div class="form-group">
+            <label for="client_bic">BIC (SWIFT)</label>
+            <input
+              id="client_bic"
+              formControlName="client_bic"
+              placeholder="BNPAFRPPXXX"
+              maxlength="11"
+            />
+            <span class="hint">Code SWIFT (8-11 caractères)</span>
+          </div>
+        </div>
+
         <!-- Section Destinataire -->
         <div class="section-header" style="margin-top: 32px;">
           <h3>Destinataire (Client facturé)</h3>
@@ -542,6 +570,8 @@ export class CustomerStepComponent implements OnInit {
       client_code_postal: [''],
       client_ville: [''],
       client_pays: ['France'],
+      client_iban: [''], // IBAN de l'émetteur
+      client_bic: [''], // BIC de l'émetteur
       // Destinataire (Compte)
       siret: [''],
       destinataire_facture: [''],
@@ -575,6 +605,8 @@ export class CustomerStepComponent implements OnInit {
         client_code_postal: currentInvoice.customer.code_postal || '',
         client_ville: currentInvoice.customer.ville || '',
         client_pays: currentInvoice.customer.pays || 'France',
+        client_iban: currentInvoice.customer.iban || '',
+        client_bic: currentInvoice.customer.bic || '',
         // Destinataire
         siret: currentInvoice.customer.compte_siret || '',
         destinataire_facture: currentInvoice.customer.destinataire_facture || '',
@@ -803,6 +835,8 @@ export class CustomerStepComponent implements OnInit {
             if (data.code_postal) patchData.client_code_postal = data.code_postal;
             if (data.ville) patchData.client_ville = data.ville;
             if (data.pays) patchData.client_pays = data.pays;
+            if (data.iban) patchData.client_iban = data.iban;
+            if (data.bic) patchData.client_bic = data.bic;
             
             this.form.patchValue(patchData, { emitEvent: true });
             this.clientSiretMessage = '';
@@ -856,6 +890,8 @@ export class CustomerStepComponent implements OnInit {
     if (suggestion.ville) patchData.client_ville = suggestion.ville;
     if (suggestion.pays) patchData.client_pays = suggestion.pays;
     if (suggestion.email) patchData.email = suggestion.email;
+    if (suggestion.iban) patchData.client_iban = suggestion.iban;
+    if (suggestion.bic) patchData.client_bic = suggestion.bic;
     
     console.log('[AUTOCOMPLETE] Données à patcher:', patchData);
     this.form.patchValue(patchData, { emitEvent: true });
@@ -1045,6 +1081,8 @@ export class CustomerStepComponent implements OnInit {
       code_postal: v.client_code_postal || '',
       ville: v.client_ville || '',
       pays: v.client_pays || 'France',
+      iban: v.client_iban || '',
+      bic: v.client_bic || '',
       // Destinataire
       destinataire_facture: v.destinataire_facture || '',
       compte_siret: v.siret || '',
@@ -1075,6 +1113,8 @@ export class CustomerStepComponent implements OnInit {
         code_postal: v.client_code_postal || undefined,
         ville: v.client_ville || undefined,
         pays: v.client_pays || 'France',
+        iban: v.client_iban || undefined,
+        bic: v.client_bic || undefined,
         // Destinataire (Compte)
         destinataire_facture: v.destinataire_facture || undefined,
         compte_siret: v.siret || undefined,

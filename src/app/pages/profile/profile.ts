@@ -164,6 +164,21 @@ export class ProfileComponent implements OnInit {
       next: (profile) => {
         console.log('✅ Profil chargé:', profile);
         
+        // Fermer tous les formulaires d'entreprise ouverts lors du rechargement
+        Object.keys(this.showCompanyForm).forEach(key => {
+          const id = parseInt(key);
+          if (this.showCompanyForm[id]) {
+            this.showCompanyForm[id] = false;
+            delete this.companyForms[id];
+            delete this.isLoadingCompanyData[id];
+            // Désabonner toute requête en cours
+            if (this.companyDataSubscriptions[id]) {
+              try { this.companyDataSubscriptions[id]!.unsubscribe(); } catch (e) { }
+              this.companyDataSubscriptions[id] = null;
+            }
+          }
+        });
+        
         // Stocker les entreprises dans localStorage pour utilisation future
         if (profile.clients && profile.clients.length > 0) {
           localStorage.setItem('userCompanies', JSON.stringify(profile.clients));
@@ -187,11 +202,15 @@ export class ProfileComponent implements OnInit {
         // Vérifier à nouveau si admin après chargement du profil
         this.isAdmin = this.authService.isAdmin();
         this.isLoading = false;
+        
+        // Forcer la détection de changement
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('❌ Erreur lors du chargement du profil:', error);
         this.isLoading = false;
         // Ne pas bloquer l'affichage en cas d'erreur, on garde les données du JWT
+        this.cdr.detectChanges();
       },
     });
   }
@@ -234,6 +253,8 @@ export class ProfileComponent implements OnInit {
             ville: company.ville || '',
             pays: company.pays || 'France',
             commentaire: company.commentaire || '',
+            iban: company.iban || '',
+            bic: company.bic || '',
           };
           console.log('✅ Formulaire initialisé avec les données:', this.companyForms[clientId]);
         } else {
@@ -249,6 +270,8 @@ export class ProfileComponent implements OnInit {
             ville: '',
             pays: 'France',
             commentaire: '',
+            iban: '',
+            bic: '',
           };
         }
         // Forcer la détection de changement Angular
@@ -451,7 +474,15 @@ export class ProfileComponent implements OnInit {
       // Nettoyer le formulaire quand on ferme
       delete this.companyForms[clientId];
       delete this.isLoadingCompanyData[clientId];
+      // Désabonner toute requête en cours pour ce client
+      if (this.companyDataSubscriptions[clientId]) {
+        try { this.companyDataSubscriptions[clientId]!.unsubscribe(); } catch (e) { }
+        this.companyDataSubscriptions[clientId] = null;
+      }
     }
+    
+    // Forcer la détection de changement
+    this.cdr.detectChanges();
   }
 
   saveCompany(clientId: number): void {
@@ -467,18 +498,35 @@ export class ProfileComponent implements OnInit {
     }
 
     this.isSavingCompany = true;
-    this.http.put(`/clients/${clientId}`, form).subscribe({
+    const apiUrl = environment.production ? `${environment.apiUrl}/clients/${clientId}` : `/clients/${clientId}`;
+    this.http.put(apiUrl, form).subscribe({
       next: (response: any) => {
-        alert('Informations de l\'entreprise mises à jour avec succès');
+        console.log('✅ Entreprise mise à jour:', response);
+        this.isSavingCompany = false; // Réinitialiser AVANT l'alerte
+        
+        // Fermer le formulaire immédiatement
         this.showCompanyForm[clientId] = false;
-        this.loadProfile(); // Recharger le profil
-        this.isSavingCompany = false;
+        
+        // Nettoyer le formulaire
+        delete this.companyForms[clientId];
+        delete this.isLoadingCompanyData[clientId];
+        
+        // Forcer la détection de changement
+        this.cdr.detectChanges();
+        
+        // Afficher le message de succès
+        alert('Informations de l\'entreprise mises à jour avec succès');
+        
+        // Recharger le profil pour mettre à jour les données
+        this.loadProfile();
       },
       error: (error) => {
         console.error('Erreur lors de la mise à jour de l\'entreprise:', error);
+        this.isSavingCompany = false; // Toujours réinitialiser en cas d'erreur
         const errorMessage = error?.error?.message || 'Erreur lors de la mise à jour de l\'entreprise';
         alert(errorMessage);
-        this.isSavingCompany = false;
+        // Forcer la détection de changement pour mettre à jour le bouton
+        this.cdr.detectChanges();
       },
     });
   }
@@ -491,6 +539,63 @@ export class ProfileComponent implements OnInit {
 
   goBack(): void {
     this.router.navigate(['/dashboard']);
+  }
+
+  deleteCompany(clientId: number, companyName: string): void {
+    // Confirmation avant suppression
+    const confirmMessage = `Êtes-vous sûr de vouloir supprimer l'entreprise "${companyName}" ?\n\nCette action est irréversible.`;
+    
+    if (!confirm(confirmMessage)) {
+      return;
+    }
+
+    const apiUrl = environment.production ? `${environment.apiUrl}/clients/${clientId}` : `/clients/${clientId}`;
+    
+    this.http.delete(apiUrl).subscribe({
+      next: (response: any) => {
+        console.log('✅ Entreprise supprimée:', response);
+        
+        // Mettre à jour le cache localStorage
+        const cached = localStorage.getItem('userCompanies');
+        if (cached) {
+          try {
+            const companies = JSON.parse(cached);
+            const updatedCompanies = companies.filter((c: any) => (c.id || c.clientId) !== clientId);
+            localStorage.setItem('userCompanies', JSON.stringify(updatedCompanies));
+          } catch (e) {
+            console.error('Erreur lors de la mise à jour du cache:', e);
+          }
+        }
+
+        // Vérifier si l'entreprise supprimée était l'entreprise active
+        const currentClientId = this.authService.getCurrentClientId();
+        if (currentClientId === clientId) {
+          // Si c'était l'entreprise active, réinitialiser
+          this.authService.setCurrentClientId(null);
+        }
+
+        // Rafraîchir le token pour mettre à jour la liste des clients
+        this.authService.refreshTokens().then(() => {
+          // Afficher le message de succès
+          alert('Entreprise supprimée avec succès');
+          
+          // Recharger la page complètement pour mettre à jour toutes les données
+          window.location.reload();
+        }).catch((error) => {
+          console.error('Erreur lors du rafraîchissement du token:', error);
+          // Afficher le message de succès même en cas d'erreur de rafraîchissement
+          alert('Entreprise supprimée avec succès');
+          
+          // Recharger la page quand même
+          window.location.reload();
+        });
+      },
+      error: (error) => {
+        console.error('❌ Erreur lors de la suppression de l\'entreprise:', error);
+        const errorMessage = error?.error?.message || 'Erreur lors de la suppression de l\'entreprise';
+        alert(errorMessage);
+      },
+    });
   }
 }
 

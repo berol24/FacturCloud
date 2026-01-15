@@ -38,6 +38,10 @@ export interface Customer {
   
   // Informations complémentaires
   commentaire?: string;           // Commentaire
+  
+  // Coordonnées bancaires (Émetteur)
+  iban?: string;                  // IBAN de l'émetteur
+  bic?: string;                   // BIC de l'émetteur
 }
 
 export interface Invoice {
