@@ -499,9 +499,37 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
+    // Nettoyer le payload pour respecter les contraintes de validation backend
+    const payload: any = { ...form };
+    const optionalStringFields = [
+      'email',
+      'siret',
+      'raison_sociale',
+      'adresse_ligne1',
+      'adresse_ligne2',
+      'code_postal',
+      'ville',
+      'pays',
+      'commentaire',
+      'iban',
+      'bic'
+    ];
+
+    optionalStringFields.forEach((key) => {
+      if (payload[key] !== undefined) {
+        const value = String(payload[key]).trim();
+        if (!value) {
+          // Ne pas envoyer les champs vides, ils sont optionnels côté backend
+          delete payload[key];
+        } else {
+          payload[key] = value;
+        }
+      }
+    });
+
     this.isSavingCompany = true;
     const apiUrl = environment.production ? `${environment.apiUrl}/clients/${clientId}` : `/clients/${clientId}`;
-    this.http.put(apiUrl, form).subscribe({
+    this.http.put(apiUrl, payload).subscribe({
       next: (response: any) => {
         console.log('✅ Entreprise mise à jour:', response);
         this.isSavingCompany = false; // Réinitialiser AVANT l'alerte
