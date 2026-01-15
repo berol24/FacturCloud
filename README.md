@@ -25,6 +25,11 @@ Application web Angular pour la gestion de factures électroniques avec interfac
 - **Gestion des clients** : CRUD complet avec coordonnées bancaires (IBAN/BIC)
 - **Gestion des entreprises** : Multi-entreprises avec affiliations
 - **Liste des factures** : Affichage, filtrage, recherche
+- **Gestion des paiements** : Suivi des paiements avec calcul automatique du montant restant
+  - Enregistrement de paiements (chèque, virement, carte, autre)
+  - Calcul en temps réel du montant restant à payer
+  - Statut de paiement automatique (non payé, partiellement payé, payé)
+  - Historique des paiements avec possibilité de suppression
 - **Profil utilisateur** : Gestion du compte et des entreprises affiliées
 - **Téléchargement PDF** : Factures au format Factur-X
 - **Interface moderne** : Design responsive et professionnel
@@ -145,6 +150,7 @@ src/
 │   │   ├── auth.service.ts
 │   │   ├── client.service.ts
 │   │   ├── invoice.service.ts
+│   │   ├── payment.service.ts  # Service de gestion des paiements
 │   │   └── ...
 │   ├── guards/                 # Guards de route
 │   │   └── auth.guard.ts
@@ -225,6 +231,23 @@ Intégration avec l'API gouvernementale pour préremplir automatiquement les inf
 ### Gestion multi-entreprises
 
 Les utilisateurs peuvent être affiliés à plusieurs entreprises et basculer entre elles.
+
+### Gestion des paiements
+
+Pour les factures publiées, le système permet de :
+
+- **Enregistrer des paiements** : Ajouter des paiements avec date, montant, moyen de paiement et référence
+- **Suivi automatique** : Calcul automatique du montant restant à payer
+- **Statut de paiement** : Mise à jour automatique du statut (non payé, partiellement payé, payé)
+- **Validation** : Empêche les paiements supérieurs au montant restant
+- **Historique** : Liste de tous les paiements avec possibilité de suppression
+- **Calcul en temps réel** : Le montant restant se met à jour automatiquement
+
+Les moyens de paiement supportés :
+- Chèque
+- Virement bancaire
+- Carte bancaire
+- Autre
 
 ### Téléchargement PDF
 

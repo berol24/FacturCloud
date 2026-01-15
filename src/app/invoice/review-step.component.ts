@@ -238,10 +238,10 @@ import { InvoiceService } from './invoice.service';
     .payment-select {
       width: 100%;
       padding: 12px 16px;
-      background: var(--bg-primary);
-      border: 2px solid var(--border);
+      background: #2a2a2a;
+      border: 2px solid #444;
       border-radius: var(--radius);
-      color: var(--accent);
+      color: #ffffff;
       font-size: 15px;
       font-weight: 500;
       cursor: pointer;
@@ -249,13 +249,21 @@ import { InvoiceService } from './invoice.service';
     }
 
     .payment-select:hover {
-      border-color: var(--accent);
+      background: #333;
+      border-color: #666;
     }
 
     .payment-select:focus {
       outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(68, 255, 68, 0.1);
+      background: #333;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    .payment-select option {
+      background: #2a2a2a;
+      color: #ffffff;
+      padding: 10px;
     }
 
     .payment-display {

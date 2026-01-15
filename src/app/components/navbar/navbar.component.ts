@@ -56,7 +56,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
     if ((!this.companies || this.companies.length === 0) && this.authService.getAllClients) {
       const jwtCompanies = this.authService.getAllClients();
       if (jwtCompanies && jwtCompanies.length > 0) {
-        this.companies = jwtCompanies.map((c: any) => ({ id: c.clientId || c.id, nom: c.nom || c.raison_sociale || `Entreprise ${c.clientId || c.id}`, role: c.role || 'Utilisateur' }));
+        this.companies = jwtCompanies.map((c: any) => ({ 
+          id: c.clientId || c.id, 
+          nom: c.nom || `Entreprise ${c.clientId || c.id}`, // Utiliser uniquement nom, pas raison_sociale
+          role: c.role || 'Utilisateur' 
+        }));
         // Si pas encore de sélection, définir par défaut
         if (!this.selectedCompanyId && this.companies.length > 0) {
           const storedClientId = this.authService.getCurrentClientId();
@@ -107,9 +111,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.http.get<Company[]>(apiUrl).subscribe({
       next: (companies) => {
         if (companies && companies.length > 0) {
-          this.companies = companies;
+          // S'assurer que chaque entreprise a un nom (utiliser nom, pas raison_sociale)
+          this.companies = companies.map(c => ({
+            ...c,
+            nom: c.nom || `Entreprise ${c.id}` // Utiliser uniquement nom, jamais raison_sociale pour l'affichage
+          }));
           // Stocker dans localStorage pour utilisation future
-          localStorage.setItem('userCompanies', JSON.stringify(companies));
+          localStorage.setItem('userCompanies', JSON.stringify(this.companies));
           
           // Si pas de sélection, prendre la première ou celle du localStorage
           if (!this.selectedCompanyId) {

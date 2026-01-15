@@ -115,18 +115,18 @@ import { PaymentService, PaymentInfo, Payment, CreatePaymentDto } from '../servi
                   {{ formatPaymentStatus(paymentInfo()?.paid_status) }}
                 </span>
               </div>
-              <div class="info-row" *ngIf="paymentInfo()">
+              <div class="info-row">
                 <span class="label">Total TTC:</span>
-                <span class="value">{{ formatCurrency(paymentInfo()!.total_ttc) }}</span>
+                <span class="value">{{ formatCurrency(getTotalTTC()) }}</span>
               </div>
-              <div class="info-row" *ngIf="paymentInfo()">
+              <div class="info-row">
                 <span class="label">Total payé:</span>
-                <span class="value" style="color: #4ade80;">{{ formatCurrency(paymentInfo()!.total_paye) }}</span>
+                <span class="value" style="color: #4ade80;">{{ formatCurrency(getTotalPaye()) }}</span>
               </div>
-              <div class="info-row" *ngIf="paymentInfo()">
+              <div class="info-row">
                 <span class="label">Montant restant:</span>
-                <span class="value" [style.color]="paymentInfo()!.montant_restant > 0 ? '#f87171' : '#4ade80'">
-                  {{ formatCurrency(paymentInfo()!.montant_restant) }}
+                <span class="value" [style.color]="getMontantRestant() > 0 ? '#f87171' : '#4ade80'">
+                  {{ formatCurrency(getMontantRestant()) }}
                 </span>
               </div>
               <div class="info-row" *ngIf="paymentInfo()?.paid_date">
@@ -163,7 +163,7 @@ import { PaymentService, PaymentInfo, Payment, CreatePaymentDto } from '../servi
                   <input 
                     type="number" 
                     [(ngModel)]="newPayment.montant" 
-                    [max]="paymentInfo()?.montant_restant || 0"
+                    [max]="getMontantRestant()"
                     step="0.01"
                     min="0.01"
                     placeholder="0.00"
@@ -172,7 +172,7 @@ import { PaymentService, PaymentInfo, Payment, CreatePaymentDto } from '../servi
                     style="width: 100%; padding: 14px 16px; border: 2px solid #444; border-radius: 8px; background: #2a2a2a; color: #fff; font-size: 15px; transition: all 0.2s;" />
                   <div style="margin-top: 8px; padding: 10px 12px; background: rgba(59, 130, 246, 0.1); border-left: 3px solid #3b82f6; border-radius: 6px;">
                     <span style="color: #93c5fd; font-size: 12px; font-weight: 500;">
-                      Montant restant: <strong style="color: #fff;">{{ formatCurrency(paymentInfo()?.montant_restant || 0) }}</strong>
+                      Montant restant: <strong style="color: #fff;">{{ formatCurrency(getMontantRestant()) }}</strong>
                     </span>
                   </div>
                 </div>
@@ -209,9 +209,9 @@ import { PaymentService, PaymentInfo, Payment, CreatePaymentDto } from '../servi
               </div>
               
               <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 2px solid #3a3a3a;">
-                <div *ngIf="newPayment.montant > (paymentInfo()?.montant_restant || 0)" 
+                <div *ngIf="newPayment.montant && newPayment.montant > getMontantRestant() + 0.01" 
                      style="padding: 14px 16px; background: linear-gradient(135deg, rgba(248, 113, 113, 0.15) 0%, rgba(239, 68, 68, 0.1) 100%); border: 2px solid #f87171; border-radius: 8px; color: #fca5a5; font-size: 14px; animation: shake 0.5s;">
-                  Le montant saisi (<strong>{{ formatCurrency(newPayment.montant) }}</strong>) dépasse le montant restant (<strong>{{ formatCurrency(paymentInfo()?.montant_restant || 0) }}</strong>)
+                  Le montant saisi (<strong>{{ formatCurrency(newPayment.montant) }}</strong>) dépasse le montant restant (<strong>{{ formatCurrency(getMontantRestant()) }}</strong>)
                 </div>
                 
                 <div style="display: flex; gap: 12px; justify-content: flex-end;">
@@ -2284,15 +2284,22 @@ export class InvoiceDetailComponent implements OnInit {
       console.log('[PAYMENT] ⚠️ Validation échouée: montant invalide', this.newPayment.montant);
       return false;
     }
-    const montantRestant = this.paymentInfo()?.montant_restant || 0;
-    if (this.newPayment.montant > montantRestant) {
+    const montantRestant = this.getMontantRestant();
+    // Utiliser une tolérance de 0.01 pour gérer les erreurs de précision des nombres à virgule flottante
+    // Autoriser si le montant est inférieur ou égal au montant restant (avec tolérance)
+    const tolerance = 0.01;
+    if (this.newPayment.montant > montantRestant + tolerance) {
       console.log('[PAYMENT] ⚠️ Validation échouée: montant trop élevé', {
         montant: this.newPayment.montant,
-        montantRestant: montantRestant
+        montantRestant: montantRestant,
+        difference: this.newPayment.montant - montantRestant
       });
       return false;
     }
-    console.log('[PAYMENT] ✅ Validation réussie');
+    console.log('[PAYMENT] ✅ Validation réussie', {
+      montant: this.newPayment.montant,
+      montantRestant: montantRestant
+    });
     return true;
   }
 
@@ -2313,8 +2320,9 @@ export class InvoiceDetailComponent implements OnInit {
 
     if (!this.canAddPayment()) {
       console.warn('[PAYMENT] ⚠️ Validation échouée');
-      const montantRestant = this.paymentInfo()?.montant_restant || 0;
-      if (this.newPayment.montant > montantRestant) {
+      const montantRestant = this.getMontantRestant();
+      const tolerance = 0.01;
+      if (this.newPayment.montant > montantRestant + tolerance) {
         alert(`❌ Le montant du paiement (${this.formatCurrency(this.newPayment.montant)}) dépasse le montant restant à payer (${this.formatCurrency(montantRestant)})`);
       } else {
         alert('❌ Veuillez remplir tous les champs obligatoires');
@@ -2434,6 +2442,42 @@ export class InvoiceDetailComponent implements OnInit {
 
   trackByPaymentId(index: number, item: Payment): any {
     return item.id || `payment-${index}`;
+  }
+
+  // ============ CALCULS DE PAIEMENT EN TEMPS RÉEL ============
+  
+  /**
+   * Calcule le total TTC de la facture
+   */
+  getTotalTTC(): number {
+    if (!this.invoice) return 0;
+    const totalTTC = parseFloat(String(this.invoice.total_ttc || this.invoice.total || 0));
+    return isNaN(totalTTC) ? 0 : totalTTC;
+  }
+
+  /**
+   * Calcule le total payé (somme de tous les paiements enregistrés)
+   */
+  getTotalPaye(): number {
+    if (!this.paymentInfo()) return 0;
+    const paiements = this.paymentInfo()!.paiements || [];
+    const totalPaye = paiements.reduce((sum, p) => {
+      const montant = parseFloat(String(p.montant || 0));
+      return sum + (isNaN(montant) ? 0 : montant);
+    }, 0);
+    return totalPaye;
+  }
+
+  /**
+   * Calcule le montant restant à payer (Total TTC - Total payé)
+   * Arrondi à 2 décimales pour éviter les problèmes de précision
+   */
+  getMontantRestant(): number {
+    const totalTTC = this.getTotalTTC();
+    const totalPaye = this.getTotalPaye();
+    const montantRestant = totalTTC - totalPaye;
+    // Arrondir à 2 décimales pour éviter les erreurs de précision (ex: 1696.4000000001)
+    return Math.max(0, Math.round(montantRestant * 100) / 100);
   }
 
   onPaymentButtonHover(event: MouseEvent) {

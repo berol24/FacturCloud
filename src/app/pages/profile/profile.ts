@@ -430,20 +430,22 @@ export class ProfileComponent implements OnInit {
     const apiUrl = environment.production ? `${environment.apiUrl}/auth/profile/password` : '/auth/profile/password';
     this.http.put(apiUrl, this.passwordForm).subscribe({
       next: (response: any) => {
-        alert('Mot de passe modifié avec succès');
-        this.showPasswordForm = false;
+        this.showPasswordForm = false; // Fermer le formulaire immédiatement
         this.passwordForm = {
           currentPassword: '',
           newPassword: '',
           confirmPassword: '',
         };
         this.isSavingPassword = false;
+        this.cdr.detectChanges(); // Forcer la mise à jour de la vue
+        alert('Mot de passe modifié avec succès');
       },
       error: (error) => {
         console.error('Erreur lors de la modification du mot de passe:', error);
         const errorMessage = error?.error?.message || 'Erreur lors de la modification du mot de passe';
-        alert(errorMessage);
         this.isSavingPassword = false;
+        this.cdr.detectChanges(); // Forcer la mise à jour de la vue même en cas d'erreur
+        alert(errorMessage);
       },
     });
   }
