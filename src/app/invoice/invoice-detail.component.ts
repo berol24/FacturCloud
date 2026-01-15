@@ -6,6 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { InvoiceService } from './invoice.service';
 import { InvoicePreviewComponent } from './invoice-preview.component';
 import { SiretService } from './siret.service';
+import { PaymentService, PaymentInfo, Payment, CreatePaymentDto } from '../services/payment.service';
 
 @Component({
   selector: 'invoice-detail',
@@ -89,6 +90,202 @@ import { SiretService } from './siret.service';
               <div class="info-row">
                 <span class="label">Moyen de paiement:</span>
                 <span class="value">{{ invoice.moyen_paiement || invoice.payment }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section Gestion des paiements -->
+          <div class="detail-section" *ngIf="invoice.etat === 'publie'">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h3>Gestion des paiements</h3>
+              <button 
+                class="btn" 
+                (click)="showAddPaymentForm = !showAddPaymentForm" 
+                [disabled]="paymentInfo()?.paid_status === 'paye'"
+                style="min-width: 150px; padding: 10px 20px; font-weight: 600;">
+                {{ showAddPaymentForm ? 'Annuler' : '+ Enregistrer un paiement' }}
+              </button>
+            </div>
+
+            <!-- Informations de paiement -->
+            <div class="info-card" style="margin-bottom: 16px;">
+              <div class="info-row">
+                <span class="label">Statut de paiement:</span>
+                <span class="value" [style.color]="getPaymentStatusColor(paymentInfo()?.paid_status)">
+                  {{ formatPaymentStatus(paymentInfo()?.paid_status) }}
+                </span>
+              </div>
+              <div class="info-row" *ngIf="paymentInfo()">
+                <span class="label">Total TTC:</span>
+                <span class="value">{{ formatCurrency(paymentInfo()!.total_ttc) }}</span>
+              </div>
+              <div class="info-row" *ngIf="paymentInfo()">
+                <span class="label">Total payé:</span>
+                <span class="value" style="color: #4ade80;">{{ formatCurrency(paymentInfo()!.total_paye) }}</span>
+              </div>
+              <div class="info-row" *ngIf="paymentInfo()">
+                <span class="label">Montant restant:</span>
+                <span class="value" [style.color]="paymentInfo()!.montant_restant > 0 ? '#f87171' : '#4ade80'">
+                  {{ formatCurrency(paymentInfo()!.montant_restant) }}
+                </span>
+              </div>
+              <div class="info-row" *ngIf="paymentInfo()?.paid_date">
+                <span class="label">Date de paiement complet:</span>
+                <span class="value">{{ formatDate(paymentInfo()!.paid_date!) }}</span>
+              </div>
+            </div>
+
+            <!-- Formulaire d'ajout de paiement -->
+            <div *ngIf="showAddPaymentForm && paymentInfo()?.paid_status !== 'paye'" 
+                 style="margin-bottom: 24px; padding: 24px; background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%); border: 1px solid #3a3a3a; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);">
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #3a3a3a;">
+                <h4 style="margin: 0; color: #fff; font-size: 18px; font-weight: 600;">Nouveau paiement</h4>
+              </div>
+              
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 20px;">
+                <div class="form-field">
+                  <label style="display: block; margin-bottom: 8px; color: #ccc; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Date du paiement <span style="color: #f87171;">*</span>
+                  </label>
+                  <input 
+                    type="date" 
+                    [(ngModel)]="newPayment.date" 
+                    [max]="today"
+                    style="width: 100%; padding: 14px 16px; border: 2px solid #444; border-radius: 8px; background: #2a2a2a; color: #fff; font-size: 15px; transition: all 0.2s;"
+                    onfocus="this.style.borderColor='#3b82f6'; this.style.background='#2f2f2f';"
+                    onblur="this.style.borderColor='#444'; this.style.background='#2a2a2a';" />
+                </div>
+                
+                <div class="form-field">
+                  <label style="display: block; margin-bottom: 8px; color: #ccc; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Montant (€) <span style="color: #f87171;">*</span>
+                  </label>
+                  <input 
+                    type="number" 
+                    [(ngModel)]="newPayment.montant" 
+                    [max]="paymentInfo()?.montant_restant || 0"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="0.00"
+                    (focus)="onInputFocus($event)"
+                    (blur)="onInputBlur($event)"
+                    style="width: 100%; padding: 14px 16px; border: 2px solid #444; border-radius: 8px; background: #2a2a2a; color: #fff; font-size: 15px; transition: all 0.2s;" />
+                  <div style="margin-top: 8px; padding: 10px 12px; background: rgba(59, 130, 246, 0.1); border-left: 3px solid #3b82f6; border-radius: 6px;">
+                    <span style="color: #93c5fd; font-size: 12px; font-weight: 500;">
+                      Montant restant: <strong style="color: #fff;">{{ formatCurrency(paymentInfo()?.montant_restant || 0) }}</strong>
+                    </span>
+                  </div>
+                </div>
+                
+                <div class="form-field">
+                  <label style="display: block; margin-bottom: 8px; color: #ccc; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Moyen de paiement <span style="color: #f87171;">*</span>
+                  </label>
+                  <select 
+                    [(ngModel)]="newPayment.moyen"
+                    (focus)="onInputFocus($event)"
+                    (blur)="onInputBlur($event)"
+                    style="width: 100%; padding: 14px 16px; border: 2px solid #444; border-radius: 8px; background: #2a2a2a; color: #fff; font-size: 15px; transition: all 0.2s; cursor: pointer;">
+                    <option value="" disabled>-- Sélectionner --</option>
+                    <option value="cheque">Chèque</option>
+                    <option value="virement">Virement bancaire</option>
+                    <option value="carte">Carte bancaire</option>
+                    <option value="autre">Autre</option>
+                  </select>
+                </div>
+                
+                <div class="form-field" style="grid-column: 1 / -1;">
+                  <label style="display: block; margin-bottom: 8px; color: #ccc; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Référence <span style="color: #f87171;">*</span>
+                  </label>
+                  <input 
+                    type="text" 
+                    [(ngModel)]="newPayment.reference" 
+                    placeholder="Ex: Chèque n°1234, Virement REF-2026-001, etc."
+                    (focus)="onInputFocus($event)"
+                    (blur)="onInputBlur($event)"
+                    style="width: 100%; padding: 14px 16px; border: 2px solid #444; border-radius: 8px; background: #2a2a2a; color: #fff; font-size: 15px; transition: all 0.2s;" />
+                </div>
+              </div>
+              
+              <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 2px solid #3a3a3a;">
+                <div *ngIf="newPayment.montant > (paymentInfo()?.montant_restant || 0)" 
+                     style="padding: 14px 16px; background: linear-gradient(135deg, rgba(248, 113, 113, 0.15) 0%, rgba(239, 68, 68, 0.1) 100%); border: 2px solid #f87171; border-radius: 8px; color: #fca5a5; font-size: 14px; animation: shake 0.5s;">
+                  Le montant saisi (<strong>{{ formatCurrency(newPayment.montant) }}</strong>) dépasse le montant restant (<strong>{{ formatCurrency(paymentInfo()?.montant_restant || 0) }}</strong>)
+                </div>
+                
+                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                  <button 
+                    class="btn-secondary" 
+                    (click)="cancelAddPayment()"
+                    (mouseenter)="onCancelButtonHover($event)"
+                    (mouseleave)="onCancelButtonLeave($event)"
+                    style="min-width: 120px; padding: 12px 24px; font-weight: 600; background: transparent; border: 2px solid #555; color: #ccc; border-radius: 8px; transition: all 0.2s;">
+                    Annuler
+                  </button>
+                  <button 
+                    class="btn" 
+                    (click)="addPayment()" 
+                    [disabled]="!canAddPayment() || isLoadingPayment()"
+                    (mouseenter)="onPaymentButtonHover($event)"
+                    (mouseleave)="onPaymentButtonLeave($event)"
+                    [style.opacity]="(!canAddPayment() || isLoadingPayment()) ? '0.5' : '1'"
+                    [style.cursor]="(!canAddPayment() || isLoadingPayment()) ? 'not-allowed' : 'pointer'"
+                    style="min-width: 140px; padding: 12px 24px; font-weight: 600; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: #fff; border: none; border-radius: 8px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);">
+                    <span *ngIf="!isLoadingPayment()">Enregistrer</span>
+                    <span *ngIf="isLoadingPayment()">Enregistrement...</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Liste des paiements -->
+            <div *ngIf="paymentInfo()" style="margin-top: 24px;">
+              <div *ngIf="paymentInfo()!.paiements.length === 0 && !isLoadingPaymentInfo()" 
+                   style="padding: 40px; text-align: center; background: #1a1a1a; border: 2px dashed #444; border-radius: 12px;">
+                <span style="color: #888; font-style: italic; font-size: 14px;">Aucun paiement enregistré</span>
+              </div>
+              
+              <div *ngIf="isLoadingPaymentInfo()" 
+                   style="padding: 40px; text-align: center; background: #1a1a1a; border: 2px solid #444; border-radius: 12px;">
+                <span style="color: #888; font-style: italic; font-size: 14px;">Chargement...</span>
+              </div>
+              
+              <div *ngFor="let paiement of paymentInfo()!.paiements; trackBy: trackByPaymentId; let i = index" 
+                   style="margin-bottom: 16px; padding: 20px; background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%); border: 1px solid #3a3a3a; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); transition: all 0.2s;"
+                   [style.borderLeft]="'4px solid #3b82f6'"
+                   onmouseover="this.style.transform='translateX(4px)'; this.style.boxShadow='0 4px 12px rgba(0, 0, 0, 0.3)';"
+                   onmouseout="this.style.transform='translateX(0)'; this.style.boxShadow='0 2px 8px rgba(0, 0, 0, 0.2)';">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;">
+                  <div style="flex: 1; display: flex; align-items: center; gap: 16px;">
+                    <div style="flex: 1;">
+                      <div style="display: flex; align-items: baseline; gap: 16px; margin-bottom: 8px; flex-wrap: wrap;">
+                        <span style="color: #fff; font-weight: 700; font-size: 20px; letter-spacing: -0.5px;">
+                          {{ formatCurrency(parseFloat(paiement.montant)) }}
+                        </span>
+                        <span style="padding: 4px 12px; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 6px; color: #93c5fd; font-size: 12px; font-weight: 500; text-transform: uppercase;">
+                          {{ formatPaymentMethod(paiement.moyen) }}
+                        </span>
+                        <span style="color: #888; font-size: 13px;">
+                          {{ formatDate(paiement.date) }}
+                        </span>
+                      </div>
+                      <div style="color: #aaa; font-size: 13px; margin-top: 4px;">
+                        <span>Réf: <strong style="color: #ccc;">{{ paiement.reference }}</strong></span>
+                      </div>
+                    </div>
+                  </div>
+                  <button 
+                    class="btn-secondary" 
+                    (click)="deletePayment(paiement.id!)"
+                    [disabled]="isLoadingPayment()"
+                    (mouseenter)="onDeleteButtonHover($event)"
+                    (mouseleave)="onDeleteButtonLeave($event)"
+                    style="padding: 10px 14px; font-size: 16px; min-width: auto; background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.3); color: #fca5a5; border-radius: 8px; transition: all 0.2s; flex-shrink: 0;"
+                    title="Supprimer ce paiement">
+                    ×
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -391,6 +588,18 @@ import { SiretService } from './siret.service';
       to {
         opacity: 1;
         transform: translateY(0);
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% {
+        transform: translateX(0);
+      }
+      10%, 30%, 50%, 70%, 90% {
+        transform: translateX(-5px);
+      }
+      20%, 40%, 60%, 80% {
+        transform: translateX(5px);
       }
     }
 
@@ -1080,6 +1289,20 @@ export class InvoiceDetailComponent implements OnInit {
   newConditionDescription = '';
   isLoadingCondition = false;
   
+  // Variables pour les paiements
+  paymentInfo = signal<PaymentInfo | null>(null);
+  showAddPaymentForm = false;
+  isLoadingPayment = signal(false);
+  isLoadingPaymentInfo = signal(false);
+  newPayment: CreatePaymentDto = {
+    factureId: 0,
+    date: new Date().toISOString().split('T')[0],
+    moyen: 'virement',
+    montant: 0,
+    reference: ''
+  };
+  today = new Date().toISOString().split('T')[0];
+  
   constructor(
     private route: ActivatedRoute,
     private svc: InvoiceService,
@@ -1087,7 +1310,8 @@ export class InvoiceDetailComponent implements OnInit {
     private siretService: SiretService,
     private http: HttpClient,
     private location: Location,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private paymentService: PaymentService
   ) {
   }
 
@@ -1128,6 +1352,12 @@ export class InvoiceDetailComponent implements OnInit {
         if (this.invoice?.id) {
           console.log('[LOAD] 📋 Chargement des conditions pour facture ID:', this.invoice.id);
           await this.loadConditions();
+          
+          // Charger les informations de paiement si la facture est publiée
+          if (this.invoice.etat === 'publie') {
+            console.log('[LOAD] 💰 Chargement des informations de paiement pour facture ID:', this.invoice.id);
+            await this.loadPaymentInfo();
+          }
         }
         
         // Normaliser chaque ligne pour s'assurer que toutes les propriétés sont présentes
@@ -1872,9 +2102,14 @@ export class InvoiceDetailComponent implements OnInit {
     });
   }
 
-  formatCurrency(amount: number): string {
-    if (!amount && amount !== 0) return 'N/A';
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(amount);
+  formatCurrency(amount: number | string): string {
+    const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+    if (!numAmount && numAmount !== 0) return 'N/A';
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(numAmount);
+  }
+
+  parseFloat(value: string | number): number {
+    return typeof value === 'string' ? parseFloat(value) : value;
   }
 
   formatQty(amount: any): string {
@@ -2010,5 +2245,278 @@ export class InvoiceDetailComponent implements OnInit {
 
   trackByConditionId(index: number, item: any): any {
     return item.id || `condition-${index}`;
+  }
+
+  // ============ GESTION DES PAIEMENTS ============
+
+  async loadPaymentInfo() {
+    if (!this.invoice?.id) return;
+    
+    this.isLoadingPaymentInfo.set(true);
+    try {
+      const info = await this.paymentService.getPaymentInfo(this.invoice.id);
+      this.paymentInfo.set(info);
+      console.log('[PAYMENT] ✅ Informations de paiement chargées:', {
+        total_ttc: info.total_ttc,
+        total_paye: info.total_paye,
+        montant_restant: info.montant_restant,
+        paid_status: info.paid_status,
+        nb_paiements: info.paiements.length
+      });
+    } catch (error: any) {
+      console.error('[PAYMENT] ❌ Erreur lors du chargement des informations de paiement:', error);
+      this.paymentInfo.set(null);
+    } finally {
+      this.isLoadingPaymentInfo.set(false);
+    }
+  }
+
+  canAddPayment(): boolean {
+    if (!this.newPayment.date || !this.newPayment.moyen || !this.newPayment.reference) {
+      console.log('[PAYMENT] ⚠️ Validation échouée: champs manquants', {
+        date: this.newPayment.date,
+        moyen: this.newPayment.moyen,
+        reference: this.newPayment.reference
+      });
+      return false;
+    }
+    if (!this.newPayment.montant || this.newPayment.montant <= 0) {
+      console.log('[PAYMENT] ⚠️ Validation échouée: montant invalide', this.newPayment.montant);
+      return false;
+    }
+    const montantRestant = this.paymentInfo()?.montant_restant || 0;
+    if (this.newPayment.montant > montantRestant) {
+      console.log('[PAYMENT] ⚠️ Validation échouée: montant trop élevé', {
+        montant: this.newPayment.montant,
+        montantRestant: montantRestant
+      });
+      return false;
+    }
+    console.log('[PAYMENT] ✅ Validation réussie');
+    return true;
+  }
+
+  async addPayment() {
+    console.log('[PAYMENT] 🔵 Tentative d\'enregistrement du paiement');
+    console.log('[PAYMENT] 📋 Données:', {
+      invoiceId: this.invoice?.id,
+      canAddPayment: this.canAddPayment(),
+      newPayment: this.newPayment,
+      paymentInfo: this.paymentInfo()
+    });
+
+    if (!this.invoice?.id) {
+      console.error('[PAYMENT] ❌ Pas d\'ID de facture');
+      alert('❌ Erreur: Facture introuvable');
+      return;
+    }
+
+    if (!this.canAddPayment()) {
+      console.warn('[PAYMENT] ⚠️ Validation échouée');
+      const montantRestant = this.paymentInfo()?.montant_restant || 0;
+      if (this.newPayment.montant > montantRestant) {
+        alert(`❌ Le montant du paiement (${this.formatCurrency(this.newPayment.montant)}) dépasse le montant restant à payer (${this.formatCurrency(montantRestant)})`);
+      } else {
+        alert('❌ Veuillez remplir tous les champs obligatoires');
+      }
+      return;
+    }
+
+    this.isLoadingPayment.set(true);
+    this.newPayment.factureId = this.invoice.id;
+
+    // Convertir la date au format ISO si nécessaire
+    let paymentDate = this.newPayment.date;
+    if (paymentDate && !paymentDate.includes('T')) {
+      // Si la date est au format YYYY-MM-DD, ajouter l'heure
+      paymentDate = paymentDate + 'T00:00:00.000Z';
+    }
+
+    const paymentDto: CreatePaymentDto = {
+      factureId: this.invoice.id,
+      date: paymentDate,
+      moyen: this.newPayment.moyen,
+      montant: Number(this.newPayment.montant),
+      reference: this.newPayment.reference.trim()
+    };
+
+    console.log('[PAYMENT] 📤 Envoi au backend:', JSON.stringify(paymentDto, null, 2));
+
+    try {
+      const result = await this.paymentService.createPayment(paymentDto);
+      console.log('[PAYMENT] ✅ Réponse du backend:', result);
+      console.log('[PAYMENT] ✅ Paiement enregistré avec succès');
+      
+      // Recharger les informations de paiement
+      await this.loadPaymentInfo();
+      
+      // Recharger la facture pour mettre à jour le statut
+      if (this.invoice?.id) {
+        await this.loadInvoiceData(String(this.invoice.id));
+      }
+      
+      // Réinitialiser le formulaire
+      this.cancelAddPayment();
+      
+      alert('✅ Paiement enregistré avec succès !');
+    } catch (error: any) {
+      console.error('[PAYMENT] ❌ Erreur lors de l\'enregistrement du paiement:', error);
+      const errorMsg = error?.error?.message || error?.message || 'Erreur inconnue';
+      alert(`❌ Erreur lors de l'enregistrement du paiement: ${errorMsg}`);
+    } finally {
+      this.isLoadingPayment.set(false);
+    }
+  }
+
+  cancelAddPayment() {
+    this.showAddPaymentForm = false;
+    this.newPayment = {
+      factureId: this.invoice?.id || 0,
+      date: new Date().toISOString().split('T')[0],
+      moyen: 'virement',
+      montant: 0,
+      reference: ''
+    };
+  }
+
+  async deletePayment(paymentId: number) {
+    if (!confirm('Confirmez la suppression de ce paiement ? Cette action est irréversible.')) {
+      return;
+    }
+
+    this.isLoadingPayment.set(true);
+    try {
+      await this.paymentService.deletePayment(paymentId);
+      console.log('[PAYMENT] ✅ Paiement supprimé avec succès');
+      
+      // Recharger les informations de paiement
+      await this.loadPaymentInfo();
+      
+      alert('✅ Paiement supprimé avec succès !');
+    } catch (error: any) {
+      console.error('[PAYMENT] ❌ Erreur lors de la suppression du paiement:', error);
+      const errorMsg = error?.error?.message || error?.message || 'Erreur inconnue';
+      alert(`❌ Erreur lors de la suppression du paiement: ${errorMsg}`);
+    } finally {
+      this.isLoadingPayment.set(false);
+    }
+  }
+
+  formatPaymentStatus(status?: string): string {
+    if (!status) return 'Non défini';
+    const mapping: Record<string, string> = {
+      'non_paye': 'Non payé',
+      'partiellement_paye': 'Partiellement payé',
+      'paye': 'Payé'
+    };
+    return mapping[status] || status;
+  }
+
+  getPaymentStatusColor(status?: string): string {
+    if (!status) return '#888';
+    const mapping: Record<string, string> = {
+      'non_paye': '#f87171',
+      'partiellement_paye': '#fbbf24',
+      'paye': '#4ade80'
+    };
+    return mapping[status] || '#888';
+  }
+
+  formatPaymentMethod(method: string): string {
+    const mapping: Record<string, string> = {
+      'cheque': 'Chèque',
+      'virement': 'Virement bancaire',
+      'carte': 'Carte bancaire',
+      'autre': 'Autre'
+    };
+    return mapping[method.toLowerCase()] || method;
+  }
+
+  trackByPaymentId(index: number, item: Payment): any {
+    return item.id || `payment-${index}`;
+  }
+
+  onPaymentButtonHover(event: MouseEvent) {
+    const button = event.target as HTMLElement;
+    const btnElement = button.closest('button');
+    if (btnElement && !btnElement.hasAttribute('disabled')) {
+      btnElement.style.transform = 'translateY(-2px)';
+      btnElement.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.4)';
+    }
+  }
+
+  onPaymentButtonLeave(event: MouseEvent) {
+    const button = event.target as HTMLElement;
+    const btnElement = button.closest('button');
+    if (btnElement) {
+      btnElement.style.transform = 'translateY(0)';
+      btnElement.style.boxShadow = '0 2px 8px rgba(59, 130, 246, 0.3)';
+    }
+  }
+
+  onPaymentCardHover(event: MouseEvent) {
+    const card = event.currentTarget as HTMLElement;
+    card.style.transform = 'translateX(4px)';
+    card.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.3)';
+  }
+
+  onPaymentCardLeave(event: MouseEvent) {
+    const card = event.currentTarget as HTMLElement;
+    card.style.transform = 'translateX(0)';
+    card.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.2)';
+  }
+
+  onDeleteButtonHover(event: MouseEvent) {
+    const button = event.target as HTMLElement;
+    const btnElement = button.closest('button');
+    if (btnElement && !btnElement.hasAttribute('disabled')) {
+      btnElement.style.background = 'rgba(248, 113, 113, 0.2)';
+      btnElement.style.borderColor = 'rgba(248, 113, 113, 0.5)';
+      btnElement.style.transform = 'scale(1.05)';
+    }
+  }
+
+  onDeleteButtonLeave(event: MouseEvent) {
+    const button = event.target as HTMLElement;
+    const btnElement = button.closest('button');
+    if (btnElement) {
+      btnElement.style.background = 'rgba(248, 113, 113, 0.1)';
+      btnElement.style.borderColor = 'rgba(248, 113, 113, 0.3)';
+      btnElement.style.transform = 'scale(1)';
+    }
+  }
+
+  onInputFocus(event: Event) {
+    const target = event.target as HTMLElement;
+    if (target) {
+      target.style.borderColor = '#3b82f6';
+      target.style.background = '#2f2f2f';
+    }
+  }
+
+  onInputBlur(event: Event) {
+    const target = event.target as HTMLElement;
+    if (target) {
+      target.style.borderColor = '#444';
+      target.style.background = '#2a2a2a';
+    }
+  }
+
+  onCancelButtonHover(event: MouseEvent) {
+    const button = event.target as HTMLElement;
+    const btnElement = button.closest('button');
+    if (btnElement) {
+      btnElement.style.borderColor = '#666';
+      btnElement.style.color = '#fff';
+    }
+  }
+
+  onCancelButtonLeave(event: MouseEvent) {
+    const button = event.target as HTMLElement;
+    const btnElement = button.closest('button');
+    if (btnElement) {
+      btnElement.style.borderColor = '#555';
+      btnElement.style.color = '#ccc';
+    }
   }
 }

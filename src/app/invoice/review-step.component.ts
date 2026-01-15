@@ -63,6 +63,28 @@ import { InvoiceService } from './invoice.service';
             </div>
           </div>
         </div>
+
+        <div class="review-section">
+          <h3>Mode de paiement</h3>
+          <div class="payment-card">
+            <label class="payment-label">Sélectionnez le mode de paiement :</label>
+            <select 
+              class="payment-select"
+              [value]="svc.invoice().payment || ''"
+              (change)="onPaymentChange($event)"
+            >
+              <option value="">-- Sélectionner --</option>
+              <option value="cheque">Chèque</option>
+              <option value="virement">Virement bancaire</option>
+              <option value="carte">Carte bancaire</option>
+              <option value="autre">Autre</option>
+            </select>
+            <div class="payment-display" *ngIf="svc.invoice().payment">
+              <span class="payment-label">Mode sélectionné :</span>
+              <span class="payment-value">{{ formatPaymentMethod(svc.invoice().payment || '') }}</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="form-actions">
@@ -195,6 +217,62 @@ import { InvoiceService } from './invoice.service';
       font-variant-numeric: tabular-nums;
     }
 
+    .payment-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .payment-label {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .payment-select {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg-primary);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .payment-select:hover {
+      border-color: var(--accent);
+    }
+
+    .payment-select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(68, 255, 68, 0.1);
+    }
+
+    .payment-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    .payment-value {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 15px;
+    }
+
     .form-actions {
       display: flex;
       justify-content: space-between;
@@ -247,6 +325,22 @@ export class ReviewStepComponent {
   isError = signal(false);
 
   constructor(public svc: InvoiceService) {}
+
+  onPaymentChange(event: Event) {
+    const select = event.target as HTMLSelectElement;
+    const value = select.value;
+    this.svc.setPayment(value);
+  }
+
+  formatPaymentMethod(method: string): string {
+    const mapping: Record<string, string> = {
+      'cheque': 'Chèque',
+      'virement': 'Virement bancaire',
+      'carte': 'Carte bancaire',
+      'autre': 'Autre'
+    };
+    return mapping[method.toLowerCase()] || method;
+  }
 
   canSave(): boolean {
     const invoice = this.svc.invoice();
